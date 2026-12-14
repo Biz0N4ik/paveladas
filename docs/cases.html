@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Кейсы — Павел Адась · Motion Designer</title>
+<meta name="description" content="Кейсы: performance-креативы, AI-фото-кикинги, 2D-анимация, AI-пайплайн." />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+<meta name="theme-color" content="#060814" />
+<style>
+  .case-hero { padding: 54px 0 10px; text-align: center; }
+  .case-hero h1 { font-family: var(--font-head); font-weight: 700; line-height: .98; font-size: clamp(38px, 6vw, 64px); letter-spacing: -0.035em; margin: 12px 0 18px; }
+  .case-hero p { color: var(--body); font-size: 16.5px; max-width: 560px; margin: 0 auto; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 12.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow::before, .eyebrow::after { content: ""; width: 26px; height: 1px; background: var(--cyan); }
+
+  .case-grid { display: grid; grid-template-columns: 1fr; gap: 40px; padding: 44px 0 10px; }
+  .case {
+    border: 1px solid var(--card-border); border-radius: 20px; overflow: hidden;
+    background: var(--card); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    transition: transform .3s ease, border-color .3s ease;
+  }
+  .case:hover { transform: translateY(-4px); border-color: rgba(242,201,138,.35); }
+  .case__video { position: relative; aspect-ratio: 16/9; background: #0a0b12; overflow: hidden; }
+  .case__video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .case__video .placeholder {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(circle at 50% 45%, rgba(242,181,106,.13), transparent 65%), #0b0a10;
+  }
+  .case__video .play {
+    width: 74px; height: 74px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.22); background: rgba(7,7,13,.66);
+    display: inline-flex; align-items: center; justify-content: center; color: var(--cyan);
+    animation: pulsePlay 2.6s ease-out infinite;
+  }
+  .case__video .placeholder small { color: var(--muted); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
+  .case__video .placeholder b { color: var(--text); font-family: var(--font-head); font-size: 15px; font-weight: 600; }
+  @keyframes pulsePlay {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(242,201,138,.30); }
+    50%      { transform: scale(1.05); box-shadow: 0 0 0 18px rgba(242,201,138,0); }
+  }
+  .case__body { padding: 26px 28px 28px; }
+  .case__body .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .case__body .meta span { font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); padding: 5px 11px; border-radius: 999px; }
+  .case__body h2 { font-family: var(--font-head); font-size: clamp(21px, 3.2vw, 28px); letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 12px; }
+  .case__body p { color: var(--body); font-size: 15px; line-height: 1.6; max-width: 720px; }
+  .case__body p strong { color: var(--text); }
+  .case--steam .case__body { padding-bottom: 28px; }
+  .case--steam .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 0; }
+  .case--steam .meta-row .meta { flex: 1 1 auto; margin-bottom: 12px; }
+  .steam-btn { flex-shrink: 0; width: 100px; display: block; text-decoration: none; filter: drop-shadow(0 8px 18px rgba(0,0,0,.5)); transition: transform .22s ease, filter .22s ease; }
+  .steam-btn:hover { transform: translateY(-2px) scale(1.06); filter: drop-shadow(0 12px 24px rgba(0,0,0,.55)); }
+  .steam-btn img { display: block; width: 100%; height: auto; }
+  @media (max-width: 640px) {
+    .case--steam .meta-row { flex-direction: column; align-items: flex-start; gap: 14px; }
+    .steam-btn { width: 96px; }
+  }
+
+  /* Вертикальный дуэт: две работы в одном кейсе */
+  .case__video--vertical { aspect-ratio: auto; padding: 20px 16px; }
+  .vertical-pair { display: flex; gap: 16px; justify-content: center; align-items: center; }
+  .vertical-frame { position: relative; aspect-ratio: 9 / 16; height: clamp(250px, 46vw, 460px); border-radius: 14px; overflow: hidden; box-shadow: 0 16px 40px rgba(0,0,0,.45); background: #0b0c16; }
+  .vertical-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; }
+  .vertical-frame .placeholder { position: absolute; inset: 0; border-radius: inherit; }
+  .vertical-frame .placeholder .play { width: 52px; height: 52px; }
+  .vertical-frame .placeholder .play svg { width: 20px; height: 20px; }
+  .vertical-frame .placeholder small { font-size: 10.5px; }
+  @media (max-width: 640px) {
+    .case__video--vertical { padding: 14px 10px; }
+    .vertical-pair { gap: 10px; }
+    .vertical-frame { height: clamp(210px, 44vw, 330px); }
+  }
+
+  .case-cta { text-align: center; padding: 34px 0 6px; }
+  .case-cta p { color: var(--muted); margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="particles" id="particles" aria-hidden="true"></div>
+
+<nav class="nav" id="siteNav" aria-label="Основная навигация">
+  <a class="nav__brand" href="index.html">
+    <span class="nav__logo"><img src="assets/logo.png" alt="Павел Адась" width="40" height="40" /></span>
+    <span class="nav__name">Павел Адась<span>Freelance Motion Designer</span></span>
+  </a>
+  <ul class="nav__links">
+    <li><a href="index.html">Главная</a></li>
+    <li><a href="cases.html">Кейсы</a></li>
+    <li><a href="cv.html">CV</a></li>
+  </ul>
+  <button class="nav__cta" type="button" data-order-open>Оставить заявку</button>
+</nav>
+
+<main class="wrap">
+  <section class="case-hero">
+    <div class="eyebrow">Кейсы</div>
+    <h1>Разные задачи,<br /><span class="grad-text">один подход</span></h1>
+    <p>Пять кейсов — разные задачи, единый стандарт качества.</p>
+  </section>
+
+  <section class="case-grid">
+
+    <article class="case reveal" id="work-1">
+      <div class="case__video case__video--vertical">
+        <div class="vertical-pair">
+          <div class="vertical-frame" data-vimeo="1255294112">
+            <div class="placeholder"><span class="play"><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l12 8-12 8V4z"/></svg></span><b>Видео</b><small>Вертикальный · AI-чат</small></div>
+          </div>
+          <div class="vertical-frame" data-vimeo="1255294111">
+            <div class="placeholder"><span class="play"><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l12 8-12 8V4z"/></svg></span><b>Видео</b><small>Вертикальный · AI-чат</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="case__body">
+        <div class="meta"><span>Performance</span><span>After Effects</span><span>2022</span></div>
+        <h2>Реклама приложения чата с AI-помощником</h2>
+        <p>Разработчик пришёл с просьбой сделать серию креативов для AI-приложения чата — эти два вертикальных ролика — два из многих. Материалы (отснятые сцены с актёрами, части сценариев) предоставил заказчик, а само приложение на тот момент ещё не было готово — интерфейс и функции пришлось собрать <strong>с нуля в After Effects</strong>: анимации, трекинг, сборка. AI использовано минимально — только генерация изображений, не видео.</p>
+      </div>
+    </article>
+
+    <article class="case reveal" id="work-2">
+      <div class="case__video" data-vimeo="1255294147">
+        <div class="placeholder"><span class="play"><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l12 8-12 8V4z"/></svg></span><b>Видео</b><small>Рекламные ролики</small></div>
+      </div>
+      <div class="case__body">
+        <div class="meta"><span>Performance</span><span>After Effects</span><span>Adobe Illustrator</span><span>2024</span></div>
+        <h2>Рекламный ролик для проекта TDI</h2>
+        <p>Linza Group в Минске обратились с просьбой сделать рекламный ролик для TDI. Всю раскадровку предоставили сами TDI — в <strong>Adobe Illustrator</strong>. По ТЗ я сделал анимации всех сцен <strong>за неделю</strong> и вместе с заказчиком пришёл к финальному решению — после 2 итераций правок и согласованной музыки.</p>
+      </div>
+    </article>
+
+    <article class="case reveal case--steam" id="work-3">
+      <div class="case__video" data-vimeo="1255294110">
+        <div class="placeholder"><span class="play"><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l12 8-12 8V4z"/></svg></span><b>Видео</b><small>Тизер игры</small></div>
+      </div>
+      <div class="case__body">
+        <div class="meta-row">
+          <div class="meta"><span>After Effects</span><span>Adobe Illustrator</span><span>Steam</span><span>2026</span></div>
+          <a class="steam-btn" href="https://store.steampowered.com/app/4227090/Choice_of_Life_Floors/?l=russian" target="_blank" rel="noopener noreferrer" aria-label="Играть в Steam">
+            <img src="assets/steam-badge.webp" alt="Играть в Steam" />
+          </a>
+        </div>
+        <h2>Тизер игры &laquo;Choice of Life: Floors&raquo;</h2>
+        <p>Разработчики игры <strong>Choice of Life: Floors</strong> обратились с просьбой сделать трейлер. Иллюстрации, музыка и идеи того, как это должно выглядеть, — у них были; геймплей они записывали сами и скидывали мне. Музыкальную тему пела одна из разработчиков. Сначала сцены строили медленнее под музыку, но заказчик захотел <strong>больше геймплея и ускорения сцен</strong> — работа получилась живой: множество мелких анимаций, всё в After Effects и частично в Adobe Illustrator.</p>
+      </div>
+    </article>
+
+    <article class="case reveal" id="work-4">
+      <div class="case__video" data-vimeo="1255294109">
+        <div class="placeholder"><span class="play"><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l12 8-12 8V4z"/></svg></span><b>Видео</b><small>Внутренний ролик</small></div>
+      </div>
+      <div class="case__body">
+        <div class="meta"><span>After Effects</span><span>Linza Group</span><span>2023</span></div>
+        <h2>Внутренний ролик для бренда пива Zatecky Gus</h2>
+        <p>Linza Group в 2023 году пришла ко мне с просьбой сделать внутренний ролик для бренда пива <strong>Zatecky Gus</strong> — динамичный для внутренней презентации. Сложность — <strong>огромное количество анимированных хмелей</strong>. AI вообще не использовался — всё сделано в After Effects, сценарий писался совместно с Linza Group.</p>
+      </div>
+    </article>
+
+    <article class="case reveal" id="work-5">
+      <div class="case__video" data-vimeo="1255296536">
+        <div class="placeholder"><span class="play"><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l12 8-12 8V4z"/></svg></span><b>Видео</b><small>Ролик J&amp;J</small></div>
+      </div>
+      <div class="case__body">
+        <div class="meta"><span>After Effects</span><span>Linza Group</span><span>2024</span><span>Advertising</span><span>Shapes</span></div>
+        <h2>Креатив для Johnson &amp; Johnson</h2>
+        <p>Johnson &amp; Johnson — международная компания. Linza Group обратилась ко мне с просьбой сделать креатив. Всё сделано полностью в After Effects: ТЗ выглядело как документ doc, никаких ассетов не было — все анимации нарисованы шейпами. Кропотливая работа, но результат оказался <strong>супер</strong>. AI не использовалась.</p>
+      </div>
+    </article>
+
+  </section>
+
+  <section class="case-cta reveal">
+    <p>Хочешь обсудить свой проект?</p>
+    <button class="btn btn--primary" type="button" data-order-open>Оставить заявку</button>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer__line">
+    <a href="index.html">Главная</a>
+    <a href="cases.html">Кейсы</a>
+    <a href="cv.html">CV</a>
+    <a href="pdf/pavel-adas-cv.pdf" target="_blank" rel="noopener">PDF</a>
+  </div>
+  <div class="footer__note">Павел Адась · Motion Designer · Калинковичи, Беларусь · УНП: EB1687237 · <a href="mailto:pavel.adas@yandex.ru">pavel.adas@yandex.ru</a> · © 2026</div>
+</footer>
+<script src="site.js"></script>
+<script>
+  /* Вставка Vimeo-видео из data-vimeo на каждом блоке */
+  (function () {
+    var els = document.querySelectorAll('[data-vimeo]');
+    els.forEach(function (el) {
+      var id = el.getAttribute('data-vimeo');
+      if (!id) return;
+      var frame = document.createElement('iframe');
+      frame.src = 'https://player.vimeo.com/video/' + id + '?title=0&byline=0&portrait=0&badge=0';
+      frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+      frame.setAttribute('allowfullscreen', '');
+      frame.setAttribute('loading', 'lazy');
+      frame.setAttribute('title', 'Видео проекта');
+      frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;';
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  })();
+</script>
+<div class="order-modal" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle" hidden>
+    <div class="order-modal__backdrop" data-close></div>
+    <div class="order-modal__card">
+      <button type="button" class="order-modal__close" data-close aria-label="Закрыть">&times;</button>
+      <h3 id="orderModalTitle">Описать заказ</h3>
+      <p class="order-modal__hint">Заполните форму — письмо откроется в вашем почтовом клиенте.</p>
+      <form id="orderForm" novalidate>
+        <label class="order-field">
+          <span class="order-field__label">Почта для обратной связи <em>*</em></span>
+          <input type="email" name="email" required placeholder="you@example.com" autocomplete="email" />
+        </label>
+        <label class="order-field">
+          <span class="order-field__label">Имя по которому обращаться <em>*</em></span>
+          <input type="text" name="name" required placeholder="Ваше имя" autocomplete="name" />
+        </label>
+        <label class="order-field">
+          <span class="order-field__label">Контактный номер или Telegram</span>
+          <input type="text" name="contact" placeholder="+375 ... или @username" autocomplete="tel" />
+        </label>
+        <label class="order-field">
+          <span class="order-field__label">Описание задачи</span>
+          <textarea name="message" rows="4" placeholder="Расскажите о проекте — формат, сроки, задачи"></textarea>
+        </label>
+        <label class="order-field">
+          <span class="order-field__label">Ожидаемая стоимость</span>
+          <input type="text" name="budget" placeholder="Например: до 500 BYN" />
+        </label>
+        <button type="submit" class="order-modal__submit btn btn--primary">Отправить письмо</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
