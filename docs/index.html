@@ -310,6 +310,8 @@
   .marquee__track {
     display: flex; flex-wrap: nowrap; align-items: center;
     width: max-content;
+    -webkit-transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
     animation: marqueeSlide 32s linear infinite;
     visibility: hidden;              /* показываем только после подгонки копий */
   }
@@ -326,6 +328,10 @@
     font-family: var(--font-head); font-size: 11px; letter-spacing: .06em;
     text-transform: uppercase; color: var(--muted);
   }
+  /* кликабельные логотипы (когда пользователь даёт ссылки на мероприятия) */
+  .marquee a.logo-chip { color: inherit; text-decoration: none; cursor: pointer; border-radius: 6px; }
+  .marquee a.logo-chip:hover { filter: brightness(1.22); }
+  .marquee a.logo-chip:focus-visible { outline: 2px solid var(--accent, #00f0ff); outline-offset: 3px; filter: brightness(1.22); }
   .logo-chip img {
     display: block; height: 100%; width: auto; max-width: 190px;
     object-fit: contain;
@@ -345,11 +351,9 @@
   .logo-chip--empty:hover { border-color: rgba(0,240,255,.45); }
   /* Сдвиг ровно на ширину одной группы, поэтому шва на стыке нет.
      --group-w и --copies выставляет скрипт ниже: он добавляет столько копий,
-     чтобы лента всегда перекрывала экран любой ширины (в т.ч. fullscreen). */
-  @keyframes marqueeSlide {
-    from { transform: translateX(0); }
-    to   { transform: translateX(-1px); }   /* конечное значение подставляется скриптом один раз */
-  }
+     чтобы лента всегда перекрывала экран любой ширины (в т.ч. fullscreen).
+     @keyframes marqueeSlide выставляет скрипт в отдельном style-теге —
+     один источник правды, без конфликтующей статичной версии. */
   .marquee__note { margin-top: 9px; font-size: 12.5px; color: var(--muted); text-align: center; }
   @media (prefers-reduced-motion: reduce) {
     .marquee__track { animation: none; flex-wrap: wrap; width: 100%; }
@@ -710,7 +714,7 @@
       <div class="loc">📍 <span>Калинковичи, Беларусь</span> · удалённая работа и аутсорс-проекты · готов к переговорам</div>
 
       <div class="contacts">
-        <a class="chip" href="mailto:pavel.adas@yandex.ru"><span class="dot"></span>pavel.adas@yandex.ru</a>
+        <a class="chip" href="/cdn-cgi/l/email-protection#11617067747d3f707570625168707f7574693f6364"><span class="dot"></span><span class="__cf_email__" data-cfemail="93e3f2e5f6ffbdf2f7f2e0d3eaf2fdf7f6ebbde1e6">[email&#160;protected]</span></a>
         <a class="chip" href="https://t.me/Kamiburu" target="_blank" rel="noopener"><span class="dot"></span>@Kamiburu · Telegram</a>
         <a class="chip" href="https://www.linkedin.com/in/paveladas" target="_blank" rel="noopener"><span class="dot"></span>LinkedIn</a>
         <a class="chip" href="https://drive.google.com/drive/folders/1qX4_uyWMaUjkXa5ZpqDlMzd8DYP5DeCg?usp=drive_link" target="_blank" rel="noopener"><span class="dot"></span>Портфолио · шоурил и кейсы</a>
@@ -963,23 +967,23 @@
     </div>
 
     <!-- Бегущая строка с логотипами мероприятий.
-         Каждый логотип — отдельный .logo-chip. Порядок = порядок в списке.
-         Чтобы добавить событие: скопируйте один <span> и поменяйте src/alt. -->
+         Каждый логотип — кликабельная ссылка <a class="logo-chip…" href="…">.
+         order = order in the list. To add an event: copy one <a> and change src/alt/href. -->
     <div class="marquee" aria-label="Мероприятия, где был режиссёром трансляций">
       <div class="marquee__track">
         <div class="marquee__group">
-          <span class="logo-chip logo-chip--mascot"><img src="assets/logos/gamedni.png" alt="Фестиваль GameДни" /></span>
-          <span class="logo-chip logo-chip--wordmark"><img src="assets/logos/streamfest.png" alt="Фестиваль Стримфест" /></span>
-          <span class="logo-chip logo-chip--stacked"><img src="assets/logos/igroprom.png" alt="Фестиваль Игропром" /></span>
-          <span class="logo-chip logo-chip--vkfest"><img src="assets/logos/vkfest2025.png" alt="VK Fest 2025" /></span>
-          <span class="logo-chip logo-chip--stacked"><img src="assets/logos/fsc.png" alt="FSC Party" /></span>
+          <a class="logo-chip logo-chip--mascot" href="https://gamedni.com/#contacts" target="_blank" rel="noopener noreferrer"><img src="assets/logos/gamedni.png" alt="Фестиваль GameДни" /></a>
+          <a class="logo-chip logo-chip--wordmark" href="https://vk.ru/streamfest" target="_blank" rel="noopener noreferrer"><img src="assets/logos/streamfest.png" alt="Фестиваль Стримфест" /></a>
+          <a class="logo-chip logo-chip--stacked" href="https://igroprom.ru" target="_blank" rel="noopener noreferrer"><img src="assets/logos/igroprom.png" alt="Фестиваль Игропром" /></a>
+          <a class="logo-chip logo-chip--vkfest" href="https://vkfest.ru" target="_blank" rel="noopener noreferrer"><img src="assets/logos/vkfest2025.png" alt="VK Fest 2025" /></a>
+          <a class="logo-chip logo-chip--stacked" href="https://vk.ru/fscparty" target="_blank" rel="noopener noreferrer"><img src="assets/logos/fsc.png" alt="FSC Party" /></a>
         </div>
-        <div class="marquee__group" aria-hidden="true">
-          <span class="logo-chip logo-chip--mascot"><img src="assets/logos/gamedni.png" alt="" /></span>
-          <span class="logo-chip logo-chip--wordmark"><img src="assets/logos/streamfest.png" alt="" /></span>
-          <span class="logo-chip logo-chip--stacked"><img src="assets/logos/igroprom.png" alt="Фестиваль Игропром" /></span>
-          <span class="logo-chip logo-chip--vkfest"><img src="assets/logos/vkfest2025.png" alt="VK Fest 2025" /></span>
-          <span class="logo-chip logo-chip--stacked"><img src="assets/logos/fsc.png" alt="FSC Party" /></span>
+        <div class="marquee__group" aria-hidden="true" inert="">
+          <a class="logo-chip logo-chip--mascot" href="https://gamedni.com/#contacts" target="_blank" rel="noopener noreferrer"><img src="assets/logos/gamedni.png" alt="" /></a>
+          <a class="logo-chip logo-chip--wordmark" href="https://vk.ru/streamfest" target="_blank" rel="noopener noreferrer"><img src="assets/logos/streamfest.png" alt="" /></a>
+          <a class="logo-chip logo-chip--stacked" href="https://igroprom.ru" target="_blank" rel="noopener noreferrer"><img src="assets/logos/igroprom.png" alt="Фестиваль Игропром" /></a>
+          <a class="logo-chip logo-chip--vkfest" href="https://vkfest.ru" target="_blank" rel="noopener noreferrer"><img src="assets/logos/vkfest2025.png" alt="VK Fest 2025" /></a>
+          <a class="logo-chip logo-chip--stacked" href="https://vk.ru/fscparty" target="_blank" rel="noopener noreferrer"><img src="assets/logos/fsc.png" alt="FSC Party" /></a>
         </div>
       </div>
     </div>
@@ -1024,7 +1028,7 @@
 
   <div class="print-foot">
     <span><b>Павел Адась</b> · Motion Designer · Калинковичи, Беларусь</span>
-    <span>pavel.adas@yandex.ru · @Kamiburu · linkedin.com/in/paveladas</span>
+    <span><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="6818091e0d0446090c091b281109060c0d10461a1d">[email&#160;protected]</a> · @Kamiburu · linkedin.com/in/paveladas</span>
   </div>
 
   <footer>
@@ -1033,7 +1037,7 @@
   </footer>
 
 </div>
-<script>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
   /* ---------- Печать: только светлая версия ----------
      Класс light-doc на <html> действует ТОЛЬКО внутри @media print,
      поэтому на экране всегда тёмный дизайн, а печать — белая. */
@@ -1076,6 +1080,8 @@
         var c = base.cloneNode(true);
         c.setAttribute('aria-hidden', 'true');
         c.setAttribute('data-clone', 'true');
+        // клонированные копии — декоративные: нельзя попадать в фокус
+        try { c.inert = true; } catch (e) {}
         track.appendChild(c);
       }
 
@@ -1110,5 +1116,6 @@
     });
   })();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
