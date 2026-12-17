@@ -110,8 +110,12 @@
       if (title) title.textContent = videoTitle || '';
       if (iframe) {
         iframe.title = videoTitle || 'Видео кейса';
-        iframe.src = 'https://www.youtube.com/embed/' + id + '?rel=0&modestbranding=1&playsinline=1&autoplay=1';
+        // strict-origin-when-cross-origin: YouTube отклоняет встраивание без валидного referrer (ошибка плеера)
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.src = 'https://www.youtube.com/embed/' + id + '?rel=0&playsinline=1&autoplay=1';
       }
+      var ytLink = modal.querySelector('#videoModalLink');
+      if (ytLink) ytLink.href = 'https://youtu.be/' + id;
       modal.hidden = false;
       void modal.offsetWidth;
       modal.classList.add('is-open');

@@ -209,14 +209,31 @@
       if (!id) return;
       var title = el.getAttribute('data-title') || 'Видео проекта';
       var frame = document.createElement('iframe');
-      frame.src = 'https://www.youtube.com/embed/' + id + '?rel=0&modestbranding=1&playsinline=1';
-      frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
+      frame.src = 'https://www.youtube.com/embed/' + id + '?rel=0&playsinline=1';
+      frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+      // YouTube требует валидный referrer, иначе плеер отдаёт ошибку встраивания
+      frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       frame.setAttribute('allowfullscreen', '');
       frame.setAttribute('loading', 'lazy');
       frame.setAttribute('title', title);
       frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;';
       el.innerHTML = '';
       el.appendChild(frame);
+
+      // Страховка: прямая ссылка на YouTube, если встраивание заблокировано
+      var card = el.closest('.case');
+      if (card && !card.querySelector('.case__yt')) {
+        var body = card.querySelector('.case__body');
+        if (body) {
+          var link = document.createElement('a');
+          link.className = 'case__yt';
+          link.href = 'https://youtu.be/' + id;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Не воспроизводится? Открыть на YouTube ↗';
+          body.appendChild(link);
+        }
+      }
     });
   })();
 </script>
