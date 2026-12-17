@@ -23,10 +23,10 @@ cv/
 
 ## Публикация на GitHub Pages
 
-1. Создать публичный репозиторий **`ВАШ-ЛОГИН.github.io`**.
-2. Залить содержимое `docs/` (Add file → Upload files, или git).
-3. Settings → Pages → Source: **Deploy from a branch** → Branch: `main` → Folder: **/docs** → Save.
-4. Сайт: `https://ВАШ-ЛОГИН.github.io/` — главная на `/index.html`, кейсы на `/cases.html`, CV на `/cv.html`.
+1. Репозиторий проекта — **`Biz0N4ik/paveladas`** (публичный).
+2. Источник публикации: Settings → Pages → Source: **Deploy from a branch** → Branch: `main` → Folder: **/docs**.
+3. Сайт: **https://biz0n4ik.github.io/paveladas/** — главная `/`, кейсы `/cases.html`, CV `/cv.html`.
+4. Адрес без папки репозитория (`https://biz0n4ik.github.io/`) отдаёт **404** — это нормально: репозиторий не называется `Biz0N4ik.github.io`, поэтому сайт живёт по пути `/paveladas/`.
 
 После каждой правки: `git add docs && git commit -m "…" && git push` — автоматически обновится за 1–2 минуты.
 
