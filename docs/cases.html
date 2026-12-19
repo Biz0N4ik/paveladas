@@ -11,6 +11,10 @@
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png" />
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 <meta name="theme-color" content="#060814" />
+<link rel="canonical" href="https://biz0n4ik.github.io/paveladas/cases.html" />
+<link rel="alternate" hreflang="ru" href="https://biz0n4ik.github.io/paveladas/cases.html" />
+<link rel="alternate" hreflang="en" href="https://biz0n4ik.github.io/paveladas/en/cases.html" />
+<link rel="alternate" hreflang="x-default" href="https://biz0n4ik.github.io/paveladas/cases.html" />
 <style>
   .case-hero { padding: 54px 0 10px; text-align: center; }
   .case-hero h1 { font-family: var(--font-head); font-weight: 700; line-height: .98; font-size: clamp(38px, 6vw, 64px); letter-spacing: -0.035em; margin: 12px 0 18px; }
@@ -93,6 +97,10 @@
     <li><a href="cases.html">Кейсы</a></li>
     <li><a href="cv.html">CV</a></li>
   </ul>
+  <div class="lang-switch" role="group" aria-label="Язык сайта">
+    <span class="lang-switch__item is-active" aria-current="true">RU</span>
+    <a class="lang-switch__item" href="en/cases.html" hreflang="en" lang="en">EN</a>
+  </div>
   <button class="nav__cta" type="button" data-order-open>Оставить заявку</button>
 </nav>
 
@@ -198,6 +206,7 @@
     <a href="cv.html">CV</a>
   </div>
   <div class="footer__note">Павел Адась · Motion Designer · Калинковичи, Беларусь · УНП: EB1687237 · <a href="mailto:pavel.adas@yandex.ru">pavel.adas@yandex.ru</a> · © 2026</div>
+  <div class="footer__credit">Сайт создан с помощью AI-агента <a href="https://arena.ai" target="_blank" rel="noopener noreferrer">Arena.ai</a> и вайб-кодинга</div>
 </footer>
 <script src="site.js"></script>
 <script>
@@ -230,7 +239,9 @@
           link.href = 'https://youtu.be/' + id;
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
-          link.textContent = 'Не воспроизводится? Открыть на YouTube ↗';
+          link.textContent = (document.documentElement.lang || '').indexOf('en') === 0
+            ? 'Not playing? Open on YouTube ↗'
+            : 'Не воспроизводится? Открыть на YouTube ↗';
           body.appendChild(link);
         }
       }

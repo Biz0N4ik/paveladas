@@ -192,8 +192,18 @@
         var message = (d.get('message') || '').trim();
         var budget = (d.get('budget') || '').trim();
         if (!email || !name) { form.reportValidity(); return; }
-        var subject = 'Заказ Motion Designer — ' + name;
-        var body = [
+        var isEn = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+        var subject = (isEn ? 'Motion design request — ' : 'Заказ Motion Designer — ') + name;
+        var body = (isEn ? [
+          'Name: ' + name,
+          'Reply-to email: ' + email,
+          'Contact: ' + (contact || '—'),
+          '',
+          'Project details:',
+          message || '—',
+          '',
+          'Expected budget: ' + (budget || '—')
+        ] : [
           'Имя: ' + name,
           'Почта для обратной связи: ' + email,
           'Контакт: ' + (contact || '—'),
@@ -202,7 +212,7 @@
           message || '—',
           '',
           'Ожидаемая стоимость: ' + (budget || '—')
-        ].join('\n');
+        ]).join('\n');
         window.location.href = 'mailto:pavel.adas@yandex.ru?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
         closeOrder();
       });

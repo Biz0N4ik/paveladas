@@ -258,3 +258,38 @@ button.btn { font-family: var(--font-head); }
   transition: color .2s ease;
 }
 .video-modal__yt:hover { color: var(--cyan); }
+
+/* ============ Переключатель языка ============ */
+.lang-switch {
+  display: inline-flex; align-items: center; gap: 2px;
+  margin-left: auto; padding: 3px;
+  border: 1px solid var(--card-border); border-radius: 999px;
+  background: rgba(242, 201, 138, .06);
+  flex-shrink: 0;
+}
+.lang-switch__item {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 34px; height: 28px; padding: 0 9px; border-radius: 999px;
+  font-family: var(--font-head); font-size: 11.5px; font-weight: 600; letter-spacing: .06em;
+  color: var(--muted); text-decoration: none;
+  transition: color .2s ease, background .2s ease;
+}
+.lang-switch__item:hover { color: var(--cyan); background: rgba(242, 201, 138, .12); }
+.lang-switch__item.is-active {
+  color: #1a1610; background: var(--btn);
+  box-shadow: 0 4px 14px rgba(255, 217, 138, .18);
+}
+@media (max-width: 860px) {
+  .lang-switch__item { min-width: 30px; height: 26px; padding: 0 7px; font-size: 11px; }
+}
+
+/* ============ Подпись «сделано с Arena.ai» ============ */
+.footer__credit {
+  margin-top: 10px; font-size: 11.5px; color: var(--muted);
+  letter-spacing: .02em; opacity: .9;
+}
+.footer__credit a {
+  color: var(--body); text-decoration: none;
+  border-bottom: 1px solid rgba(242, 181, 106, .35);
+}
+.footer__credit a:hover { color: var(--cyan); border-color: var(--cyan); }
