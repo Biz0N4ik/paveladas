@@ -155,7 +155,7 @@ html.js .reveal.is-visible { opacity: 1; transform: translateY(0); }
 .footer a { color: var(--cyan); text-decoration: none; transition: color .2s; }
 .footer a:hover { color: var(--pink); }
 .footer__line { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
-.footer__note { margin-top: 14px; font-size: 12px; color: rgba(154,160,192,.65); }
+.footer__note { margin-top: 14px; font-size: 12px; color: rgba(154,160,192,.85); }
 
 /* кнопка с иконкой / стили общего плана */
 .btn {
@@ -303,4 +303,17 @@ button.btn { font-family: var(--font-head); }
     transform: translate(-50%, -50%);
     margin: 0;
   }
+}
+
+/* ============ Телефон: зоны нажатия в шапке ============ */
+@media (max-width: 860px) {
+  .nav__links a { height: 38px; font-size: 12.5px; padding: 0 11px; }
+  .lang-switch__item { height: 30px; min-width: 32px; font-size: 11px; }
+}
+@media (max-width: 560px) {
+  .nav { padding: 10px 12px; gap: 8px; }
+  .nav__links { gap: 2px; }
+  .nav__links a { height: 36px; padding: 0 8px; font-size: 12px; }
+  .lang-switch__item { min-width: 30px; height: 30px; padding: 0 6px; font-size: 10.5px; }
+  .footer__credit { font-size: 12px; line-height: 1.55; }
 }
