@@ -54,14 +54,22 @@
   .case__body p { color: var(--body); font-size: 15px; line-height: 1.6; max-width: 720px; }
   .case__body p strong { color: var(--text); }
   .case--steam .case__body { padding-bottom: 28px; }
-  .case--steam .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 0; }
-  .case--steam .meta-row .meta { flex: 1 1 auto; margin-bottom: 12px; }
-  .steam-btn { flex-shrink: 0; width: 100px; display: block; text-decoration: none; filter: drop-shadow(0 8px 18px rgba(0,0,0,.5)); transition: transform .22s ease, filter .22s ease; }
-  .steam-btn:hover { transform: translateY(-2px) scale(1.06); filter: drop-shadow(0 12px 24px rgba(0,0,0,.55)); }
+  /* Бейдж Steam живёт отдельной строкой под описанием:
+     на широком экране он больше не «улетает» от чипов к правому краю карточки,
+     а на телефоне стоит ровно под текстом и не сжимает ряд тегов. */
+  .case__steam { display: flex; align-items: center; margin-top: 18px; }
+  .steam-btn {
+    display: inline-block; width: 132px; flex-shrink: 0; text-decoration: none;
+    border-radius: 8px;
+    filter: drop-shadow(0 8px 18px rgba(0,0,0,.5));
+    transition: transform .22s ease, filter .22s ease;
+  }
+  .steam-btn:hover, .steam-btn:focus-visible { transform: translateY(-2px) scale(1.04); filter: drop-shadow(0 12px 24px rgba(0,0,0,.55)); }
+  .steam-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
   .steam-btn img { display: block; width: 100%; height: auto; }
   @media (max-width: 640px) {
-    .case--steam .meta-row { flex-direction: column; align-items: flex-start; gap: 14px; }
-    .steam-btn { width: 96px; }
+    .case__steam { margin-top: 16px; }
+    .steam-btn { width: 112px; }
   }
 
   /* Вертикальный дуэт: две работы в одном кейсе */
@@ -156,14 +164,14 @@
         <div class="placeholder"><span class="play"><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l12 8-12 8V4z"/></svg></span><b>Видео</b><small>Тизер игры</small></div>
       </div>
       <div class="case__body">
-        <div class="meta-row">
-          <div class="meta"><span>After Effects</span><span>Adobe Illustrator</span><span>Steam</span><span>2026</span></div>
-          <a class="steam-btn" href="https://store.steampowered.com/app/4227090/Choice_of_Life_Floors/?l=russian" target="_blank" rel="noopener noreferrer" aria-label="Играть в Steam">
-            <img src="assets/steam-badge.webp" alt="Играть в Steam" />
-          </a>
-        </div>
+        <div class="meta"><span>After Effects</span><span>Adobe Illustrator</span><span>Steam</span><span>2026</span></div>
         <h2>Тизер игры &laquo;Choice of Life: Floors&raquo;</h2>
         <p>Разработчики игры <strong>Choice of Life: Floors</strong> обратились с просьбой сделать трейлер. Иллюстрации, музыка и идеи того, как это должно выглядеть, — у них были; геймплей они записывали сами и скидывали мне. Музыкальную тему пела одна из разработчиков. Сначала сцены строили медленнее под музыку, но заказчик захотел <strong>больше геймплея и ускорения сцен</strong> — работа получилась живой: множество мелких анимаций, всё в After Effects и частично в Adobe Illustrator.</p>
+        <div class="case__steam">
+          <a class="steam-btn" href="https://store.steampowered.com/app/4227090/Choice_of_Life_Floors/?l=russian" target="_blank" rel="noopener noreferrer" aria-label="Открыть страницу игры в Steam">
+            <img src="assets/steam-badge.webp" alt="Available on Steam" width="132" height="44" loading="lazy" />
+          </a>
+        </div>
       </div>
     </article>
 
