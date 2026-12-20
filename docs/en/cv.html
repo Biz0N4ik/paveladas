@@ -372,7 +372,7 @@
 
   /* ---------- АДАПТИВ ---------- */
   @media screen and (max-width: 760px) {
-    .wrap { padding: 30px 0 50px; }
+    .wrap { padding: 26px 18px 48px; }
     .hero { flex-direction: column-reverse; align-items: center; text-align: center; padding: 30px 22px; border-radius: 18px; gap: 22px; }
     .hero .contacts { justify-content: center; }
     .avatar { width: 214px; }
@@ -692,6 +692,21 @@
     body { padding: 0; }
   }
 
+
+  /* ---------- Кнопка PDF для телефона ----------
+     В шапке .nav__cta скрывается на узких экранах,
+     поэтому дублируем действие внутри страницы. */
+  .cv-download { display: none; }
+  @media screen and (max-width: 560px) {
+    .cv-download { display: inline-flex; margin-top: 16px; }
+  }
+
+  /* ---------- Телефон: мелкая надпись сверху не «расползается» ---------- */
+  @media screen and (max-width: 560px) {
+    .eyebrow { font-size: 10.5px; letter-spacing: .18em; }
+    .loc { font-size: 14px; }
+    .chip { font-size: 12.5px; padding: 7px 13px; }
+  }
 </style>
 </head>
 <body>
@@ -731,6 +746,8 @@
         <a class="chip" href="https://www.linkedin.com/in/paveladas" target="_blank" rel="noopener"><span class="dot"></span>LinkedIn</a>
         <a class="chip" href="https://drive.google.com/drive/folders/1qX4_uyWMaUjkXa5ZpqDlMzd8DYP5DeCg?usp=drive_link" target="_blank" rel="noopener"><span class="dot"></span>Portfolio</a>
       </div>
+
+      <button type="button" class="btn btn--primary cv-download" onclick="printLight()">Download PDF</button>
     </div>
 
     <div class="hero-photo">

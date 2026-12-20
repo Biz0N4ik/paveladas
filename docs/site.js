@@ -270,13 +270,36 @@
     dots.forEach(function (d) {
       d.addEventListener('click', function () { go(Number(d.getAttribute('data-index'))); });
     });
+    // Свайп по карусели: после него клик по карточке игнорируется,
+    // иначе палец «дотягивался» бы до кейса и уводил со страницы.
+    var suppressClick = false;
     // Клик по неактивной (затенённой) карточке — переход к ней, не в кейс
     slides.forEach(function (s, i) {
       s.addEventListener('click', function (e) {
+        if (suppressClick) { e.preventDefault(); e.stopPropagation(); return; }
         if (dist(i, index, count) !== 0) { e.preventDefault(); go(i); }
       });
     });
-    // Стрелки клавиатуры работают, когда фокус внутри карусели
+    // Свайп на тач-экранах: влево — следующий кейс, вправо — предыдущий
+    var touchX = null, touchY = null;
+    viewport.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { touchX = null; return; }
+      touchX = e.touches[0].clientX;
+      touchY = e.touches[0].clientY;
+    }, { passive: true });
+    viewport.addEventListener('touchend', function (e) {
+      if (touchX === null) return;
+      var t = e.changedTouches[0];
+      var dx = t.clientX - touchX;
+      var dy = t.clientY - touchY;
+      touchX = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        suppressClick = true;
+        setTimeout(function () { suppressClick = false; }, 450);
+        go(index + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+    // стрелки клавиатуры работают, когда фокус внутри карусели
     root.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1); }
