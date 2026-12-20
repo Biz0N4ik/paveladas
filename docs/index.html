@@ -299,6 +299,25 @@
 
   .nav__pulse { position: absolute; left: 0; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 0 rgba(242,201,138,.55); animation: pulse 2.2s ease-out infinite; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(242,201,138,.55); } 70% { box-shadow: 0 0 0 14px rgba(242,201,138,0); } 100% { box-shadow: 0 0 0 0 rgba(242,201,138,0); } }
+
+  /* ============ ПК: текстовые блоки по центру ============ */
+  @media screen and (min-width: 861px) {
+    .hero > div:first-child { text-align: center; }
+    .hero__eyebrow { justify-content: center; }
+    .hero__sub { margin-left: auto; margin-right: auto; }
+    .hero__cta { justify-content: center; }
+    .stat { text-align: center; }
+    .sec-head { justify-content: center; text-align: center; }
+    .sec-head .line { display: none; }
+    .sec-head .tagline { text-align: center; max-width: none; }
+    .svc-card { text-align: center; }
+    .svc-card .ico { margin-left: auto; margin-right: auto; }
+    .work-card .body { align-items: center; text-align: center; }
+    .work-card .body .count { align-self: center; }
+    .cta-card { text-align: center; }
+    .cta-card p { margin-left: auto; margin-right: auto; }
+    .cta-card .row { justify-content: center; }
+  }
 </style>
 </head>
 <body>
