@@ -293,3 +293,14 @@ button.btn { font-family: var(--font-head); }
   border-bottom: 1px solid rgba(242, 181, 106, .35);
 }
 .footer__credit a:hover { color: var(--cyan); border-color: var(--cyan); }
+
+/* ============ Шапка: меню страниц по центру (десктоп) ============ */
+@media screen and (min-width: 861px) {
+  .nav__links {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+  }
+}
