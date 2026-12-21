@@ -188,11 +188,14 @@
       var againBtn = form.querySelector('.order-again');
       var submitLabel = submitBtn ? submitBtn.textContent : '';
       var FALLBACK_MAIL = 'pavel.adas@yandex.ru';
+      var SINK_NAME = 'orderSink';
 
       var COPY = {
         ru: {
           sending: 'Отправляем…',
           done: 'Отправлено! Ответ придёт на указанную вами почту в течение 24 часов.',
+          doneFallback: 'Заявка отправлена! Если ответ не придёт в течение 24 часов, напишите напрямую: ',
+          rejected: 'Сервис не принял заявку.',
           error: 'Не получилось отправить. Напишите напрямую: ',
           again: 'Отправить ещё одну',
           subject: 'Заявка с сайта — '
@@ -200,6 +203,8 @@
         en: {
           sending: 'Sending…',
           done: 'Sent! I will reply to your email within 24 hours.',
+          doneFallback: 'Request sent! If you do not hear back within 24 hours, email me directly: ',
+          rejected: 'The service did not accept the request.',
           error: 'Could not send. Please email me directly: ',
           again: 'Send another one',
           subject: 'New request from the site — '
@@ -209,18 +214,54 @@
         var isEn = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
         return isEn ? COPY.en : COPY.ru;
       }
-      function setStatus(kind, text) {
+      function setStatus(kind, text, withMail) {
         if (!statusEl) return;
         statusEl.className = 'order-status' + (kind ? ' is-' + kind : '');
         statusEl.textContent = text || '';
         statusEl.hidden = !text;
+        if (withMail && text) {
+          var a = document.createElement('a');
+          a.href = 'mailto:' + FALLBACK_MAIL;
+          a.textContent = FALLBACK_MAIL;
+          statusEl.appendChild(a);
+        }
       }
-      function showFallbackLink() {
-        if (!statusEl) return;
-        var a = document.createElement('a');
-        a.href = 'mailto:' + FALLBACK_MAIL;
-        a.textContent = FALLBACK_MAIL;
-        statusEl.appendChild(a);
+      function markDone(message, withMail) {
+        form.classList.add('is-sent');
+        setStatus('done', message, withMail);
+        if (againBtn) { againBtn.textContent = copy().again; againBtn.hidden = false; }
+        form.reset();
+      }
+      function endSending() {
+        form.dataset.sending = '';
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          if (submitBtn.textContent === copy().sending) submitBtn.textContent = submitLabel;
+        }
+      }
+
+      /* Запасной путь без CORS.
+         fetch может не пройти из-за блокировщика, политики браузера или
+         отсутствия JSON в ответе. Тогда отправляем форму обычным POST в
+         скрытый iframe: это навигация, кросс-доменные правила к ней не применяются. */
+      function postViaIframe() {
+        var sink = document.getElementById(SINK_NAME);
+        if (!sink) {
+          sink = document.createElement('iframe');
+          sink.id = SINK_NAME;
+          sink.name = SINK_NAME;
+          sink.title = 'order sink';
+          sink.setAttribute('aria-hidden', 'true');
+          sink.style.cssText = 'position:absolute;left:-9999px;width:1px;height:1px;opacity:0;border:0;';
+          document.body.appendChild(sink);
+        }
+        form.setAttribute('target', SINK_NAME);
+        window.setTimeout(function () {
+          form.removeAttribute('target');
+          markDone(copy().doneFallback, true);
+          endSending();
+        }, 1500);
+        form.submit();
       }
 
       if (againBtn) {
@@ -257,34 +298,40 @@
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = copy().sending; }
         setStatus('sending', copy().sending);
 
+        var answered = false;
         fetch(endpoint, {
           method: 'POST',
           headers: { 'Accept': 'application/json' },
           body: new FormData(form)
         })
           .then(function (r) {
-            return r.json().catch(function () { return {}; }).then(function (data) {
-              return { ok: r.ok, data: data };
+            return r.text().then(function (raw) {
+              var data = {};
+              try { data = JSON.parse(raw); } catch (err) { data = null; }
+              return { ok: r.ok, data: data, raw: raw };
             });
           })
           .then(function (res) {
-            var ok = res.ok && (res.data.success === true || res.data.success === 'true');
-            if (!ok) throw new Error((res.data && res.data.message) || 'send failed');
-            form.classList.add('is-sent');
-            setStatus('done', copy().done);
-            if (againBtn) { againBtn.textContent = copy().again; againBtn.hidden = false; }
-            form.reset();
+            answered = true;
+            var success = res.ok && res.data && (res.data.success === true || res.data.success === 'true');
+            if (success) { markDone(copy().done, false); return; }
+            if (!res.data) {
+              // ответ не JSON — считаем, что канал недоступен, и уходим в iframe
+              answered = false;
+              postViaIframe();
+              return;
+            }
+            // Сервис ответил отказом: показываем его формулировку, а не общее «не удалось»
+            var msg = String(res.data.message || '').trim();
+            setStatus('error', copy().rejected + (msg ? ' ' + msg : ''), true);
           })
           .catch(function () {
-            setStatus('error', copy().error);
-            showFallbackLink();
+            if (answered) { setStatus('error', copy().error, true); return; }
+            postViaIframe();
           })
           .then(function () {
-            form.dataset.sending = '';
-            if (submitBtn) {
-              submitBtn.disabled = false;
-              if (submitBtn.textContent === copy().sending) submitBtn.textContent = submitLabel;
-            }
+            if (!answered) return; // iframe-путь сам закроет состояние
+            endSending();
           });
       });
     }
