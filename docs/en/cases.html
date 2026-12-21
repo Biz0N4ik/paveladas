@@ -85,6 +85,9 @@
       grid-area: steam; align-self: center; justify-content: flex-start; margin-top: 0;
     }
     .case--steam .steam-btn { width: 160px; }
+    /* ссылка-фолбэк на YouTube приходит из JS в .case__body и в сетке
+       растягивалась на всю колонку — подчёркивание было длиннее, чем в других кейсах */
+    .case--steam .case__body .case__yt { grid-column: 1; justify-self: start; }
   }
 
   /* Вертикальный дуэт: две работы в одном кейсе */
@@ -168,7 +171,7 @@
         <div class="placeholder"><span class="play"><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l12 8-12 8V4z"/></svg></span><b>Video</b><small>Commercials</small></div>
       </div>
       <div class="case__body">
-        <div class="meta"><span>Performance</span><span>After Effects</span><span>Adobe Illustrator</span><span>2024</span></div>
+        <div class="meta"><span>Performance</span><span>After Effects</span><span>Adobe Illustrator</span><span>2025</span></div>
         <h2>Commercial for the TDI project</h2>
         <p>Linza Group in Minsk asked me to produce a commercial for TDI. TDI supplied the full storyboard — in <strong>Adobe Illustrator</strong>. Following the brief, I animated every scene <strong>in a week</strong> and, together with the client, landed the final version after 2 rounds of edits and approved music.</p>
       </div>
