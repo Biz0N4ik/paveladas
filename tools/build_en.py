@@ -178,8 +178,8 @@ T = {
    "Tell me about the task — I will come back with the timeline, the price and what is included. I work with international teams and reply within 24 hours.",
  "Павел Адась · Motion Designer · Калинковичи, Беларусь · УНП: EB1687237 ·":
    "Pavel Adas · Motion Designer · Kalinkovichi, Belarus · UNP: EB1687237 ·",
- "Заполните форму — письмо уйдёт прямо с сайта, почтовая программа не нужна.":
-   "Fill in the form — the message is sent straight from the site, no email client needed.",
+ "Заполните обязательные поля — почта и имя нужны, чтобы заказ дошёл до меня и я смог ответить.":
+   "Fill in the required fields — your email and name are needed so the request reaches me and I can reply.",
  "Закрыть": "Close",
  "Почта для обратной связи": "Your email",
  "Имя по которому обращаться": "Your name",
