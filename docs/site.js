@@ -187,25 +187,24 @@
       var statusEl = form.querySelector('.order-status');
       var againBtn = form.querySelector('.order-again');
       var submitLabel = submitBtn ? submitBtn.textContent : '';
-      var FALLBACK_MAIL = 'pavel.adas@yandex.ru';
       var SINK_NAME = 'orderSink';
 
+      var TELEGRAM_URL = 'https://t.me/Kamiburu';
+      var TELEGRAM_LABEL = '@Kamiburu';
       var COPY = {
         ru: {
           sending: 'Отправляем…',
-          done: 'Отправлено! Ответ придёт на указанную вами почту в течение 24 часов.',
-          doneFallback: 'Заявка отправлена! Если ответ не придёт в течение 24 часов, напишите напрямую: ',
-          rejected: 'Сервис не принял заявку.',
-          error: 'Не получилось отправить. Напишите напрямую: ',
+          done: 'Заявка отправлена! Ответ придёт на указанную вами почту в течение 24 часов. Если ответа не будет — напишите в Telegram: ',
+          rejected: 'Сервис не принял заявку. Напишите в Telegram: ',
+          error: 'Не получилось отправить. Напишите в Telegram: ',
           again: 'Отправить ещё одну',
           subject: 'Заявка с сайта — '
         },
         en: {
           sending: 'Sending…',
-          done: 'Sent! I will reply to your email within 24 hours.',
-          doneFallback: 'Request sent! If you do not hear back within 24 hours, email me directly: ',
-          rejected: 'The service did not accept the request.',
-          error: 'Could not send. Please email me directly: ',
+          done: 'Request sent! I will reply to your email within 24 hours. No answer? Message me on Telegram: ',
+          rejected: 'The service did not accept the request. Message me on Telegram: ',
+          error: 'Could not send. Message me on Telegram: ',
           again: 'Send another one',
           subject: 'New request from the site — '
         }
@@ -214,21 +213,29 @@
         var isEn = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
         return isEn ? COPY.en : COPY.ru;
       }
-      function setStatus(kind, text, withMail) {
+      /* links: массив {href, label} — добавляются после текста */
+      function setStatus(kind, text, links) {
         if (!statusEl) return;
         statusEl.className = 'order-status' + (kind ? ' is-' + kind : '');
         statusEl.textContent = text || '';
         statusEl.hidden = !text;
-        if (withMail && text) {
-          var a = document.createElement('a');
-          a.href = 'mailto:' + FALLBACK_MAIL;
-          a.textContent = FALLBACK_MAIL;
-          statusEl.appendChild(a);
+        if (text && links) {
+          links.forEach(function (item) {
+            var a = document.createElement('a');
+            a.href = item.href;
+            a.textContent = item.label;
+            if (item.href.indexOf('http') === 0) {
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+            }
+            statusEl.appendChild(a);
+          });
         }
       }
-      function markDone(message, withMail) {
+      function telegramLink() { return [{ href: TELEGRAM_URL, label: TELEGRAM_LABEL }]; }
+      function markDone(message, links) {
         form.classList.add('is-sent');
-        setStatus('done', message, withMail);
+        setStatus('done', message, links);
         if (againBtn) { againBtn.textContent = copy().again; againBtn.hidden = false; }
         form.reset();
       }
@@ -258,7 +265,7 @@
         form.setAttribute('target', SINK_NAME);
         window.setTimeout(function () {
           form.removeAttribute('target');
-          markDone(copy().doneFallback, true);
+          markDone(copy().done, telegramLink());
           endSending();
         }, 1500);
         form.submit();
@@ -322,7 +329,7 @@
             answered = true;
             if (abortTimer) window.clearTimeout(abortTimer);
             var success = res.ok && res.data && (res.data.success === true || res.data.success === 'true');
-            if (success) { markDone(copy().done, false); return; }
+            if (success) { markDone(copy().done, telegramLink()); return; }
             if (!res.data) {
               // ответ не JSON — считаем, что канал недоступен, и уходим в iframe
               answered = false;
@@ -337,11 +344,11 @@
               postViaIframe();
               return;
             }
-            setStatus('error', copy().rejected + (msg ? ' ' + msg : ''), true);
+            setStatus('error', copy().rejected + (msg ? msg + ' ' : ''), telegramLink());
           })
           .catch(function () {
             if (abortTimer) window.clearTimeout(abortTimer);
-            if (answered) { setStatus('error', copy().error, true); return; }
+            if (answered) { setStatus('error', copy().error, telegramLink()); return; }
             postViaIframe();
           })
           .then(function () {
