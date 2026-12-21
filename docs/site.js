@@ -299,10 +299,17 @@
         setStatus('sending', copy().sending);
 
         var answered = false;
+        var controller = window.AbortController ? new AbortController() : null;
+        var abortTimer = controller ? window.setTimeout(function () { controller.abort(); }, 6000) : null;
+
         fetch(endpoint, {
           method: 'POST',
           headers: { 'Accept': 'application/json' },
-          body: new FormData(form)
+          body: new FormData(form),
+          // FormSubmit отклоняет запросы без referer («open this page through a web server»),
+          // а по умолчанию кросс-доменный fetch отправляет только origin
+          referrerPolicy: 'unsafe-url',
+          signal: controller ? controller.signal : undefined
         })
           .then(function (r) {
             return r.text().then(function (raw) {
@@ -313,6 +320,7 @@
           })
           .then(function (res) {
             answered = true;
+            if (abortTimer) window.clearTimeout(abortTimer);
             var success = res.ok && res.data && (res.data.success === true || res.data.success === 'true');
             if (success) { markDone(copy().done, false); return; }
             if (!res.data) {
@@ -321,11 +329,18 @@
               postViaIframe();
               return;
             }
-            // Сервис ответил отказом: показываем его формулировку, а не общее «не удалось»
+            // Сервис ответил отказом. Если это жалоба на referer/«не веб-сервер» —
+            // молча уходим в iframe-путь: он всегда уходит обычной отправкой формы.
             var msg = String(res.data.message || '').trim();
+            if (/web server|html files|referer|referrer/i.test(msg)) {
+              answered = false;   // состояние закроет сам iframe-путь
+              postViaIframe();
+              return;
+            }
             setStatus('error', copy().rejected + (msg ? ' ' + msg : ''), true);
           })
           .catch(function () {
+            if (abortTimer) window.clearTimeout(abortTimer);
             if (answered) { setStatus('error', copy().error, true); return; }
             postViaIframe();
           })
