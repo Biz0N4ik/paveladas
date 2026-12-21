@@ -85,6 +85,9 @@
       grid-area: steam; align-self: center; justify-content: flex-start; margin-top: 0;
     }
     .case--steam .steam-btn { width: 160px; }
+    /* ссылка-фолбэк на YouTube приходит из JS в .case__body и в сетке
+       растягивалась на всю колонку — подчёркивание было длиннее, чем в других кейсах */
+    .case--steam .case__body .case__yt { grid-column: 1; justify-self: start; }
   }
 
   /* Вертикальный дуэт: две работы в одном кейсе */
@@ -168,7 +171,7 @@
         <div class="placeholder"><span class="play"><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l12 8-12 8V4z"/></svg></span><b>Видео</b><small>Рекламные ролики</small></div>
       </div>
       <div class="case__body">
-        <div class="meta"><span>Performance</span><span>After Effects</span><span>Adobe Illustrator</span><span>2024</span></div>
+        <div class="meta"><span>Performance</span><span>After Effects</span><span>Adobe Illustrator</span><span>2025</span></div>
         <h2>Рекламный ролик для проекта TDI</h2>
         <p>Linza Group в Минске обратились с просьбой сделать рекламный ролик для TDI. Всю раскадровку предоставили сами TDI — в <strong>Adobe Illustrator</strong>. По ТЗ я сделал анимации всех сцен <strong>за неделю</strong> и вместе с заказчиком пришёл к финальному решению — после 2 итераций правок и согласованной музыки.</p>
       </div>
