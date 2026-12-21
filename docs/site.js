@@ -183,38 +183,109 @@
       if (e.key === 'Escape' && !modal.hidden) closeOrder();
     });
     if (form) {
+      var submitBtn = form.querySelector('.order-modal__submit');
+      var statusEl = form.querySelector('.order-status');
+      var againBtn = form.querySelector('.order-again');
+      var submitLabel = submitBtn ? submitBtn.textContent : '';
+      var FALLBACK_MAIL = 'pavel.adas@yandex.ru';
+
+      var COPY = {
+        ru: {
+          sending: 'Отправляем…',
+          done: 'Отправлено! Ответ придёт на указанную вами почту в течение 24 часов.',
+          error: 'Не получилось отправить. Напишите напрямую: ',
+          again: 'Отправить ещё одну',
+          subject: 'Заявка с сайта — '
+        },
+        en: {
+          sending: 'Sending…',
+          done: 'Sent! I will reply to your email within 24 hours.',
+          error: 'Could not send. Please email me directly: ',
+          again: 'Send another one',
+          subject: 'New request from the site — '
+        }
+      };
+      function copy() {
+        var isEn = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+        return isEn ? COPY.en : COPY.ru;
+      }
+      function setStatus(kind, text) {
+        if (!statusEl) return;
+        statusEl.className = 'order-status' + (kind ? ' is-' + kind : '');
+        statusEl.textContent = text || '';
+        statusEl.hidden = !text;
+      }
+      function showFallbackLink() {
+        if (!statusEl) return;
+        var a = document.createElement('a');
+        a.href = 'mailto:' + FALLBACK_MAIL;
+        a.textContent = FALLBACK_MAIL;
+        statusEl.appendChild(a);
+      }
+
+      if (againBtn) {
+        againBtn.addEventListener('click', function () {
+          form.classList.remove('is-sent');
+          againBtn.hidden = true;
+          setStatus(null, '');
+          var first = form.querySelector('input[name="email"]');
+          if (first) first.focus();
+        });
+      }
+
       form.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (form.dataset.sending === '1') return;
+        if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
         var d = new FormData(form);
-        var email = (d.get('email') || '').trim();
-        var name = (d.get('name') || '').trim();
-        var contact = (d.get('contact') || '').trim();
-        var message = (d.get('message') || '').trim();
-        var budget = (d.get('budget') || '').trim();
+        var email = String(d.get('email') || '').trim();
+        var name = String(d.get('name') || '').trim();
         if (!email || !name) { form.reportValidity(); return; }
-        var isEn = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
-        var subject = (isEn ? 'Motion design request — ' : 'Заказ Motion Designer — ') + name;
-        var body = (isEn ? [
-          'Name: ' + name,
-          'Reply-to email: ' + email,
-          'Contact: ' + (contact || '—'),
-          '',
-          'Project details:',
-          message || '—',
-          '',
-          'Expected budget: ' + (budget || '—')
-        ] : [
-          'Имя: ' + name,
-          'Почта для обратной связи: ' + email,
-          'Контакт: ' + (contact || '—'),
-          '',
-          'Описание задачи:',
-          message || '—',
-          '',
-          'Ожидаемая стоимость: ' + (budget || '—')
-        ]).join('\n');
-        window.location.href = 'mailto:pavel.adas@yandex.ru?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-        closeOrder();
+
+        // Тема письма собирается на языке страницы
+        var subjectField = form.querySelector('input[name="_subject"]');
+        if (subjectField) subjectField.value = copy().subject + name;
+
+        // action в разметке — обычный адрес FormSubmit, для fetch нужен ajax-вариант
+        var action = form.getAttribute('action') || '';
+        var endpoint = action.indexOf('/ajax/') > -1 ? action : action.replace('formsubmit.co/', 'formsubmit.co/ajax/');
+
+        form.dataset.sending = '1';
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = copy().sending; }
+        setStatus('sending', copy().sending);
+
+        fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          body: new FormData(form)
+        })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (data) {
+              return { ok: r.ok, data: data };
+            });
+          })
+          .then(function (res) {
+            var ok = res.ok && (res.data.success === true || res.data.success === 'true');
+            if (!ok) throw new Error((res.data && res.data.message) || 'send failed');
+            form.classList.add('is-sent');
+            setStatus('done', copy().done);
+            if (againBtn) { againBtn.textContent = copy().again; againBtn.hidden = false; }
+            form.reset();
+          })
+          .catch(function () {
+            setStatus('error', copy().error);
+            showFallbackLink();
+          })
+          .then(function () {
+            form.dataset.sending = '';
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              if (submitBtn.textContent === copy().sending) submitBtn.textContent = submitLabel;
+            }
+          });
       });
     }
   }

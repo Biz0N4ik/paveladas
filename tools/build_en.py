@@ -102,6 +102,7 @@ T = {
  "Главная": "Home",
  "Кейсы": "Work",
  "Описать заказ": "Describe your project",
+ "Заявка с сайта": "New request from the site",
  "Павел Адась — Motion Designer · Калинковичи, Беларусь": "Pavel Adas — Motion Designer · Kalinkovichi, Belarus",
  "Павел Адась — фриланс motion-дизайнер: рекламные performance-креативы, 2D-анимация, AI-пайплайн. Калинковичи, Беларусь.":
    "Pavel Adas — freelance motion designer: performance ad creatives, 2D animation, AI pipeline. Kalinkovichi, Belarus.",
@@ -177,15 +178,18 @@ T = {
    "Tell me about the task — I will come back with the timeline, the price and what is included. I work with international teams and reply within 24 hours.",
  "Павел Адась · Motion Designer · Калинковичи, Беларусь · УНП: EB1687237 ·":
    "Pavel Adas · Motion Designer · Kalinkovichi, Belarus · UNP: EB1687237 ·",
- "Заполните форму — письмо откроется в вашем почтовом клиенте.":
-   "Fill in the form — your email client will open with the message ready to send.",
+ "Заполните форму — письмо уйдёт прямо с сайта, почтовая программа не нужна.":
+   "Fill in the form — the message is sent straight from the site, no email client needed.",
  "Закрыть": "Close",
  "Почта для обратной связи": "Your email",
  "Имя по которому обращаться": "Your name",
  "Контактный номер или Telegram": "Phone or Telegram",
  "Описание задачи": "Project details",
  "Ожидаемая стоимость": "Expected budget",
- "Отправить письмо": "Send the email",
+ "Отправить заявку": "Send request",
+ "Отправить ещё одну": "Send another one",
+ "Форма отправляется через сервис FormSubmit — ответ придёт на указанную почту.":
+   "The form is delivered by FormSubmit — I will reply to the email you provide.",
  "Ваше имя": "Your name",
  "Расскажите о проекте — формат, сроки, задачи": "Tell me about the project — format, deadlines, goals",
  "Например: до 500 BYN": "e.g. up to 500 BYN",
@@ -216,7 +220,6 @@ T = {
  "Рекламный ролик для проекта TDI": "Commercial for the TDI project",
  "Тизер игры": "Game teaser",
  "Тизер игры &laquo;Choice of Life: Floors&raquo;": "Teaser for &laquo;Choice of Life: Floors&raquo;",
- "Играть в Steam": "Play on Steam",
  "Внутренний ролик": "Internal video",
  "Внутренний ролик для бренда пива Zatecky Gus": "Internal video for the Zatecky Gus beer brand",
  "Ролик J&amp;J": "J&amp;J video",

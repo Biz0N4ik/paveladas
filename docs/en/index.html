@@ -636,11 +636,16 @@
     <div class="order-modal__card">
       <button type="button" class="order-modal__close" data-close aria-label="Close">&times;</button>
       <h3 id="orderModalTitle">Describe your project</h3>
-      <p class="order-modal__hint">Fill in the form — your email client will open with the message ready to send.</p>
-      <form id="orderForm" novalidate>
+      <p class="order-modal__hint">Fill in the form — the message is sent straight from the site, no email client needed.</p>
+      <form id="orderForm" action="https://formsubmit.co/pavel.adas@yandex.ru" method="POST" novalidate>
+        <!-- Служебные поля FormSubmit: тема, вид письма, отключение капчи, ловушка для ботов -->
+        <input type="hidden" name="_subject" value="New request from the site" />
+        <input type="hidden" name="_template" value="table" />
+        <input type="hidden" name="_captcha" value="false" />
+        <input type="text" name="_honey" class="order-honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
         <label class="order-field">
           <span class="order-field__label">Your email <em>*</em></span>
-          <input type="email" name="email" required placeholder="you@example.com" autocomplete="email" />
+          <input type="email" name="email" required inputmode="email" placeholder="you@example.com" autocomplete="email" />
         </label>
         <label class="order-field">
           <span class="order-field__label">Your name <em>*</em></span>
@@ -658,7 +663,10 @@
           <span class="order-field__label">Expected budget</span>
           <input type="text" name="budget" placeholder="e.g. up to 500 BYN" />
         </label>
-        <button type="submit" class="order-modal__submit btn btn--primary">Send the email</button>
+        <button type="submit" class="order-modal__submit btn btn--primary">Send request</button>
+        <p class="order-status" role="status" aria-live="polite" hidden></p>
+        <button type="button" class="btn btn--ghost order-again" hidden>Send another one</button>
+        <p class="order-note">The form is delivered by FormSubmit — I will reply to the email you provide.</p>
       </form>
     </div>
   </div>
