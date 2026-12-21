@@ -54,12 +54,12 @@
   .case__body p { color: var(--body); font-size: 15px; line-height: 1.6; max-width: 720px; }
   .case__body p strong { color: var(--text); }
   .case--steam .case__body { padding-bottom: 28px; }
-  /* Бейдж Steam живёт отдельной строкой под описанием:
-     на широком экране он больше не «улетает» от чипов к правому краю карточки,
-     а на телефоне стоит ровно под текстом и не сжимает ряд тегов. */
-  .case__steam { display: flex; align-items: center; margin-top: 18px; }
+  /* Бейдж Steam.
+     Телефон: плашка по центру под описанием.
+     ПК: плашка справа от текста, по вертикали — по центру текстового блока. */
+  .case__steam { display: flex; justify-content: center; margin-top: 18px; }
   .steam-btn {
-    display: inline-block; width: 132px; flex-shrink: 0; text-decoration: none;
+    display: inline-block; width: 118px; flex-shrink: 0; text-decoration: none;
     border-radius: 8px;
     filter: drop-shadow(0 8px 18px rgba(0,0,0,.5));
     transition: transform .22s ease, filter .22s ease;
@@ -67,9 +67,24 @@
   .steam-btn:hover, .steam-btn:focus-visible { transform: translateY(-2px) scale(1.04); filter: drop-shadow(0 12px 24px rgba(0,0,0,.55)); }
   .steam-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
   .steam-btn img { display: block; width: 100%; height: auto; }
-  @media (max-width: 640px) {
-    .case__steam { margin-top: 16px; }
-    .steam-btn { width: 112px; }
+
+  @media (min-width: 861px) {
+    .case--steam .case__body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "meta  meta"
+        "title steam"
+        "text  steam";
+      column-gap: 40px;
+    }
+    .case--steam .case__body .meta { grid-area: meta; }
+    .case--steam .case__body h2 { grid-area: title; }
+    .case--steam .case__body p { grid-area: text; max-width: 680px; }
+    .case--steam .case__body .case__steam {
+      grid-area: steam; align-self: center; justify-content: flex-start; margin-top: 0;
+    }
+    .case--steam .steam-btn { width: 160px; }
   }
 
   /* Вертикальный дуэт: две работы в одном кейсе */
