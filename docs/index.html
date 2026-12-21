@@ -6,7 +6,7 @@
 <title>Павел Адась — Motion Designer · Калинковичи, Беларусь</title>
 
 <meta name="description" content="Павел Адась — фриланс motion-дизайнер: рекламные performance-креативы, 2D-анимация, AI-пайплайн. Калинковичи, Беларусь." />
-<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="styles.css?v=a270807057" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png" />
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
@@ -630,7 +630,7 @@
   <div class="footer__note">Павел Адась · Motion Designer · Калинковичи, Беларусь · УНП: EB1687237 · <a href="mailto:pavel.adas@yandex.ru">pavel.adas@yandex.ru</a> · © 2026</div>
   <div class="footer__credit">Сайт создан с помощью AI-агента <a href="https://arena.ai" target="_blank" rel="noopener noreferrer">Arena.ai</a> и вайб-кодинга</div>
 </footer>
-<script src="site.js"></script>
+<script src="site.js?v=25158436f0"></script>
   <div class="order-modal" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle" hidden>
     <div class="order-modal__backdrop" data-close></div>
     <div class="order-modal__card">
@@ -642,7 +642,8 @@
         <input type="hidden" name="_subject" value="Заявка с сайта" />
         <input type="hidden" name="_template" value="table" />
         <input type="hidden" name="_captcha" value="false" />
-        <input type="text" name="_honey" class="order-honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <!-- ловушка для ботов: скрыта полностью, чтобы не мешать автозаполнению и не «всплывать» -->
+        <div style="display:none" aria-hidden="true"><input type="text" name="_honey" class="order-honey" tabindex="-1" autocomplete="off" /></div>
         <label class="order-field">
           <span class="order-field__label">Почта для обратной связи <em>*</em></span>
           <input type="email" name="email" required inputmode="email" placeholder="you@example.com" autocomplete="email" />

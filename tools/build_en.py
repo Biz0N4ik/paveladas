@@ -440,8 +440,8 @@ def main():
         html = replace_all(html, T[name])
 
         # пути к общим ресурсам — на уровень выше
-        html = html.replace('href="styles.css"', 'href="../styles.css"')
-        html = html.replace('src="site.js"', 'src="../site.js"')
+        html = re.sub(r'href="styles\.css(\?[^"]*)?"', r'href="../styles.css\1"', html)
+        html = re.sub(r'src="site\.js(\?[^"]*)?"', r'src="../site.js\1"', html)
         html = re.sub(r'(src|href)="assets/', r'\1="../assets/', html)
 
         # язык документа
