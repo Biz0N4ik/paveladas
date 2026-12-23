@@ -6,7 +6,7 @@ export type Panel = { id: string; sort: number; wide: boolean; body: string; ske
 const Lines = ({ body, low }: { body: string; low: boolean }) => {
   const lines = parsePanel(body).filter((l) => l.low === low);
   return lines.length > 0 && <div className={low ? "say say-low" : "say"}>{lines.map((l, i) =>
-    <p key={i} className={`${l.bubble ? "bubble" : "caption"} at-${l.side}`}>{l.who && <b>{l.who}</b>}{l.text}</p>)}</div>;
+    <p key={i} className={`${l.kind} at-${l.side}`}>{l.who && <b>{l.who}</b>}{l.text}{l.sub && <small>{l.sub}</small>}</p>)}</div>;
 };
 
 /** Кадр: картинка и текст поверх неё. Ненарисованный кадр видит только Мастер. */

@@ -15,7 +15,7 @@ const schema = z.strictObject({
   comics: z.array(z.strictObject({
     title: z.string(), subtitle: z.string().default(""),
     hero: z.string().optional(), // открыть этому герою, если комикс пока видит только Мастер
-    panels: z.array(z.strictObject({ sort: z.number().int(), wide: z.boolean().default(false), body: z.string().default(""), was: z.string().optional(), sketch: z.string().default(""), image: image.optional() })),
+    panels: z.array(z.strictObject({ sort: z.number().int(), wide: z.boolean().default(false), body: z.string().default(""), was: z.string().optional(), wasImage: z.string().optional(), sketch: z.string().default(""), image: image.optional() })),
   })).default([]),
 });
 export type Update = z.input<typeof schema>;
@@ -31,7 +31,7 @@ export function open(bytes: Buffer, key: Buffer) {
   return schema.parse(JSON.parse(gunzipSync(Buffer.concat([d.update(bytes.subarray(28)), d.final()])).toString("utf8")));
 }
 
-/** Применяет один раз. Новый комикс видит только Мастер; в существующем заполняет кадры без картинки, а текст меняет, только если он совпадает с was. */
+/** Применяет один раз. Новый комикс видит только Мастер; в существующем заполняет кадры без картинки, а текст меняет, только если он совпадает с was (картинку: если её sha256 совпадает с wasImage). */
 export async function applyUpdate(db: Db, name: string, u: z.output<typeof schema>): Promise<string> {
   return db.asOwner(async (t) => {
     const mark = `update:${name}`, done: string[] = [];
@@ -50,8 +50,8 @@ export async function applyUpdate(db: Db, name: string, u: z.output<typeof schem
       const id = old?.id ?? (await t.q("insert into portal.comics (title, subtitle) values ($1, $2) returning id", [c.title, c.subtitle]))[0].id;
       let drawn = 0;
       for (const p of c.panels) {
-        const [row] = await t.q("select id, media_id from portal.comic_panels where comic_id = $1 and sort = $2", [id, p.sort]);
-        const pic = p.image && !row?.media_id ? await media(`${c.title}, кадр ${p.sort}`, p.image) : null;
+        const [row] = await t.q("select p.id, media_id, encode(sha256(m.bytes), 'hex') as hash from portal.comic_panels p left join portal.media m on m.id = media_id where comic_id = $1 and sort = $2", [id, p.sort]);
+        const pic = p.image && (!row?.media_id || row.hash === p.wasImage) ? await media(`${c.title}, кадр ${p.sort}`, p.image) : null;
         if (pic) drawn++;
         if (row) {
           if (pic) await t.q("update portal.comic_panels set media_id = $1 where id = $2", [pic, row.id]);

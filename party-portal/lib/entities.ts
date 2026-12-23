@@ -48,7 +48,7 @@ export const ENTITIES: Record<Entity, Def> = {
     { key: "title", label: "Название", type: "text", required: true, wide: true }, { key: "subtitle", label: "Строка над названием", type: "text", def: "" }, visibility ] },
   comic_panels: { one: "кадр", perHero: false, title: "sort", fields: [
     { key: "sort", label: "Номер кадра", type: "int", min: 0, max: 999, def: 0, hint: "0: обложка" }, { key: "wide", label: "Во всю ширину", type: "check" },
-    { key: "body", label: "Текст в кадре", type: "area", hint: "Каждая строка отдельно. Реплика: «— Имя: Привет!». Место: «[низ право]» в начале строки" },
+    { key: "body", label: "Текст в кадре", type: "area", hint: "Каждая строка отдельно. Реплика: «— Имя: Привет!». Локация: «@ Город | где это». Стрелка в конце: «< To Be Continued». Положение: «[низ право]» в начале строки" },
     { key: "sketch", label: "Что нарисовать", type: "area", def: "", hint: "видите только вы" }, { key: "image", label: "Картинка", type: "image" } ] },
 };
 

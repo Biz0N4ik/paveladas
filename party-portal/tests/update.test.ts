@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { parsePanel } from "../lib/comic";
 import { applyUpdate, open, seal } from "../lib/update";
 import { GM, testDb } from "./helpers";
@@ -20,16 +20,20 @@ test("дополнение применяется один раз и не зат
     assert.ok(rows.every((r) => r.media_id && r.visibility === "gm"));
     assert.equal(rows[1].body, "правка Мастера");
     const [hero] = await db.asOwner((t) => t.q("select id, slug from portal.characters limit 1"));
-    await applyUpdate(db, "c", open(seal({ reason: "тест", comics: [{ title: "Приквел", hero: hero.slug, panels: [{ sort: 0, body: "новый", was: "" }, { sort: 1, body: "новый", was: "черновик" }] }] }, key), key));
-    const after = await db.asOwner((t) => t.q("select body, visibility, character_id from portal.comic_panels p join portal.comics c on c.id = comic_id order by p.sort"));
+    await applyUpdate(db, "c", open(seal({ reason: "тест", comics: [{ title: "Приквел", hero: hero.slug, panels: [{ sort: 0, body: "новый", was: "", image: { ...image, data: "BBBB" }, wasImage: createHash("sha256").update(Buffer.from("AAAA", "base64")).digest("hex") }, { sort: 1, body: "новый", was: "черновик", image: { ...image, data: "BBBB" }, wasImage: "другая" }] }] }, key), key));
+    const after = await db.asOwner((t) => t.q("select body, visibility, character_id, encode(m.bytes, 'base64') as pic from portal.comic_panels p join portal.comics c on c.id = comic_id join portal.media m on m.id = p.media_id order by p.sort"));
     assert.deepEqual(after.map((r) => r.body), ["новый", "правка Мастера"]);
+    assert.deepEqual(after.map((r) => r.pic), ["BBBB", "AAAA"]);
     assert.ok(after.every((r) => r.visibility === "character" && r.character_id === hero.id));
   } finally { await db.close(); }
 });
 
 test("текст кадра: рассказчик, реплика и место", () => {
   const [a, b, c] = parsePanel("Вечер: город спит\n— Мира: Тише!\n[верх лево] — Браво!");
-  assert.deepEqual([a.bubble, a.text, a.low, a.side], [false, "Вечер: город спит", false, "l"]);
-  assert.deepEqual([b.bubble, b.who, b.text, b.low, b.side], [true, "Мира", "Тише!", true, "r"]);
-  assert.deepEqual([c.bubble, c.who, c.low, c.side], [true, "", false, "l"]);
+  assert.deepEqual([a.kind, a.text, a.low, a.side], ["caption", "Вечер: город спит", false, "l"]);
+  assert.deepEqual([b.kind, b.who, b.text, b.low, b.side], ["bubble", "Мира", "Тише!", true, "r"]);
+  const [d, e] = parsePanel("@ Город, порт | Север\n< To Be Continued");
+  assert.deepEqual([d.kind, d.text, d.sub, d.low], ["place", "Город, порт", "Север", false]);
+  assert.deepEqual([e.kind, e.text, e.low, e.side], ["end", "To Be Continued", true, "l"]);
+  assert.deepEqual([c.kind, c.who, c.low, c.side], ["bubble", "", false, "l"]);
 });
