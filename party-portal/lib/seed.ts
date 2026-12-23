@@ -1,7 +1,8 @@
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import type { Db } from "./db";
+import { gunzipSync } from "node:zlib";
+import type { Db, Tx } from "./db";
 import { newKey } from "./keys";
 import { ABILITY_KEYS, CLASSES, profBonus, SKILL_KEYS, slotName, step } from "./rules";
 
@@ -46,11 +47,31 @@ export const playerId = (i: number) => `00000000-0000-4000-8000-0000000001${Stri
 
 const MIME: Record<string, string> = { ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".avif": "image/avif" };
 
-/** Загружает кампанию в пустую базу и создаёт личные ссылки: Мастеру и каждому игроку. */
-export async function seed(db: Db, file: string) {
+export type Source = { data: z.infer<typeof seedSchema>; read: (rel: string) => Buffer };
+export function fromFile(file: string): Source {
+  return { data: seedSchema.parse(JSON.parse(readFileSync(file, "utf8"))), read: (rel) => readFileSync(path.resolve(path.dirname(file), rel)) };
+}
+
+const bundleSchema = z.strictObject({ campaign: seedSchema, files: z.record(z.string(), z.string()) });
+/** Файл кампании: вся кампания с картинками и текстами. Собирает scripts/bundle.ts, загружает Мастер. */
+export function fromBundle(bytes: Buffer): Source {
+  const { campaign, files } = bundleSchema.parse(JSON.parse(gunzipSync(bytes, { maxOutputLength: 40_000_000 }).toString("utf8")));
+  return { data: campaign, read: (rel) => { if (!Object.hasOwn(files, rel)) throw new Error(`В файле кампании нет ${rel}`); return Buffer.from(files[rel], "base64"); } };
+}
+
+async function person(t: Tx, user_id: string, name: string, role: "gm" | "player") {
+  const key = newKey();
+  await t.q("insert into portal.profiles (user_id, display_name, role) values ($1, $2, $3)", [user_id, name, role]);
+  await t.q("insert into portal.links (user_id, key) values ($1, $2)", [user_id, key]);
+  return { name, path: `/k/${key}` };
+}
+const hasGm = async (t: Tx) => (await t.q("select 1 from portal.profiles where role = 'gm'")).length > 0;
+/** Пустой кабинет: есть только ссылка Мастера, кампанию он загрузит сам. */
+export const ensureGm = (db: Db) => db.asOwner(async (t) => { if (!(await hasGm(t))) await person(t, GM_ID, "Мастер", "gm"); });
+
+/** Загружает кампанию в пустую базу и создаёт личные ссылки: каждому игроку и Мастеру, если его ещё нет. */
+export async function seed(db: Db, { data, read }: Source) {
   const links: { name: string; path: string }[] = [];
-  const dir = path.dirname(file);
-  const data = seedSchema.parse(JSON.parse(readFileSync(file, "utf8")));
   await db.asOwner(async (t) => {
     if ((await t.q("select 1 from portal.campaign")).length) throw new Error("В базе уже есть кампания: начальная загрузка пропущена");
     const insert = async (table: string, row: Record<string, unknown>) => {
@@ -61,26 +82,20 @@ export async function seed(db: Db, file: string) {
       return r;
     };
     const image = async (rel: string | null | undefined, title: string) => rel
-      ? (await insert("media", { title, mime: MIME[path.extname(rel).toLowerCase()], bytes: readFileSync(path.resolve(dir, rel)) })).id : null;
+      ? (await insert("media", { title, mime: MIME[path.extname(rel).toLowerCase()], bytes: read(rel) })).id : null;
 
     await insert("campaign", data.campaign);
-    const person = async (user_id: string, name: string, role: "gm" | "player") => {
-      const key = newKey();
-      await insert("profiles", { user_id, display_name: name, role });
-      await insert("links", { user_id, key });
-      links.push({ name, path: `/k/${key}` });
-    };
-    await person(GM_ID, "Мастер", "gm");
+    if (!(await hasGm(t))) links.push(await person(t, GM_ID, "Мастер", "gm"));
 
     const ids = new Map<string, string>();
     for (const [sort, c] of data.characters.entries()) {
       const owner = playerId(sort + 1);
-      await person(owner, c.player ?? `Игрок: ${c.name}`, "player");
+      links.push(await person(t, owner, c.player ?? `Игрок: ${c.name}`, "player"));
       const cls = c.classKey ? CLASSES[c.classKey] : undefined;
       const { id } = await insert("characters", {
         slug: c.slug, owner_user_id: owner, sort, name: c.name, species: c.species, class_key: c.classKey, class_name: c.className ?? cls?.name,
         subclass: c.subclass, level: c.level, background: c.background, age: c.age, appearance: c.appearance, backstory: c.backstory,
-        goals: c.goals, plans: c.plans, handout: c.handoutFile ? readFileSync(path.resolve(dir, c.handoutFile), "utf8") : c.handout,
+        goals: c.goals, plans: c.plans, handout: c.handoutFile ? read(c.handoutFile).toString("utf8") : c.handout,
         portrait_media_id: await image(c.portrait, c.name), art_media_id: await image(c.art, c.name),
       });
       ids.set(c.slug, id);
@@ -124,7 +139,7 @@ export async function seed(db: Db, file: string) {
     };
     for (const { character, ...r } of data.rules) await insert("homebrew_rules", { ...r, character_id: heroId(character) });
     for (const r of data.secrets) await insert("gm_secrets", {
-      title: r.title, body: r.file ? readFileSync(path.resolve(dir, r.file), "utf8") : r.body ?? "", character_id: heroId(r.character),
+      title: r.title, body: r.file ? read(r.file).toString("utf8") : r.body ?? "", character_id: heroId(r.character),
     });
   });
   return links;

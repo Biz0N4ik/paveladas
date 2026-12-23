@@ -6,6 +6,7 @@ import { ENTITIES, HERO_FIELDS, REQUEST_FIELDS, SHARE_FIELDS, STAT_FIELDS, type 
 import { humanError, parseFields, parseImage, UserError } from "@/lib/parse";
 import { ABILITY_KEYS, proposeLevelUp, SKILL_KEYS } from "@/lib/rules";
 import { newKey } from "@/lib/keys";
+import { fromBundle, seed, type Source } from "@/lib/seed";
 import { base, requireMember } from "@/lib/session";
 
 export type State = { ok?: string; error?: string } | null;
@@ -39,6 +40,20 @@ async function update(t: Tx, table: string, pk: string, id: string, row: Record<
   return r;
 }
 const reason = (t: Tx, text: string) => t.q("select set_config('portal.reason', $1, true)", [text]);
+
+/** Первая загрузка кампании. Только Мастер и только в пустой кабинет: существующие данные не трогает. */
+export async function importCampaign(_: State, form: FormData): Promise<State> {
+  if ((await requireMember()).role !== "gm") return { error: "Это может сделать только Мастер" };
+  const file = form.get("file");
+  if (!(file instanceof File) || !file.size) return { error: "Выберите файл кампании" };
+  let source: Source;
+  try { source = fromBundle(Buffer.from(await file.arrayBuffer())); } catch { return { error: "Это не файл кампании, или он повреждён. Нужен файл с расширением .campaign" }; }
+  const db = await getDb();
+  if ((await db.asOwner((t) => t.q("select 1 from portal.campaign"))).length) return { error: "Кампания уже загружена. Обновите страницу" };
+  try { await seed(db, source); } catch (e) { console.error(e); return { error: "Не удалось загрузить кампанию. В кабинете ничего не изменилось, попробуйте ещё раз" }; }
+  revalidatePath("/", "layout");
+  return { ok: "Кампания загружена" };
+}
 
 // ───────── Игра: владелец персонажа или Мастер ─────────
 

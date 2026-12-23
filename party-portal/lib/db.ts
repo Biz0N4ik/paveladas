@@ -91,10 +91,10 @@ export function getDb(): Promise<Db> {
   g.__portalDb ??= (async () => {
     if (mode() === "production") return connect(process.env.DATABASE_URL!);
     if (mode() === "unconfigured") throw new Error("Кабинет не настроен: см. README.md");
-    const { seed } = await import("./seed");
+    const { fromFile, seed } = await import("./seed");
     const db = await embedded(path.resolve(/*turbopackIgnore: true*/ root, process.env.PORTAL_DATA ?? ".data/portal"));
     await migrate(db);
-    if (!(await db.asOwner((t) => t.q("select 1 from portal.campaign"))).length) await seed(db, seedFile());
+    if (!(await db.asOwner((t) => t.q("select 1 from portal.campaign"))).length) await seed(db, fromFile(seedFile()));
     return db;
   })();
   g.__portalDb.catch(() => { g.__portalDb = undefined; });
