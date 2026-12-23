@@ -1,0 +1,268 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getDb, type Tx } from "@/lib/db";
+import { ENTITIES, HERO_FIELDS, REQUEST_FIELDS, SHARE_FIELDS, STAT_FIELDS, type Entity } from "@/lib/entities";
+import { humanError, parseFields, parseImage, UserError } from "@/lib/parse";
+import { ABILITY_KEYS, proposeLevelUp, SKILL_KEYS } from "@/lib/rules";
+import { newKey } from "@/lib/keys";
+import { base, requireMember } from "@/lib/session";
+
+export type State = { ok?: string; error?: string } | null;
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+/** Все правки идут от имени владельца ссылки: права проверяет база. */
+async function run(fn: (t: Tx) => Promise<unknown>, ok = "Сохранено", gm = false): Promise<State> {
+  const user = await requireMember();
+  if (gm && user.role !== "gm") return { error: "Это может сделать только Мастер" };
+  try {
+    await (await getDb()).asUser(user.id, fn);
+  } catch (e) {
+    return { error: humanError(e) };
+  }
+  revalidatePath("/", "layout");
+  return { ok };
+}
+const asGm = (fn: (t: Tx) => Promise<unknown>, ok?: string) => run(fn, ok, true);
+
+const JSONB = new Set(["saves", "skills"]);
+const cast = (k: string, i: number) => (JSONB.has(k) ? `$${i}::text::jsonb` : `$${i}`);
+async function insert(t: Tx, table: string, row: Record<string, unknown>) {
+  const keys = Object.keys(row);
+  const [r] = await t.q(`insert into portal.${table} (${keys.join(", ")}) values (${keys.map((k, i) => cast(k, i + 1)).join(", ")}) returning *`, keys.map((k) => row[k]));
+  return r;
+}
+async function update(t: Tx, table: string, pk: string, id: string, row: Record<string, unknown>) {
+  const keys = Object.keys(row);
+  const [r] = await t.q(`update portal.${table} set ${keys.map((k, i) => `${k} = ${cast(k, i + 1)}`).join(", ")} where ${pk} = $${keys.length + 1} returning *`, [...keys.map((k) => row[k]), id]);
+  if (!r) throw new UserError("Запись не найдена: возможно, её уже удалили");
+  return r;
+}
+const reason = (t: Tx, text: string) => t.q("select set_config('portal.reason', $1, true)", [text]);
+
+// ───────── Игра: владелец персонажа или Мастер ─────────
+
+const call = (sql: string, params: unknown[], ok?: string) => run((t) => t.q(sql, params), ok);
+const note = (s: string) => s.trim().slice(0, 200);
+
+export async function changeHp(id: string, delta: number, why = "") {
+  return call("select portal.change_hp($1, $2, $3)", [id, delta, note(why) || (delta < 0 ? "Урон" : "Лечение")]);
+}
+export async function payHp(rule: string, name: string) {
+  return call("select portal.pay_hp($1, $2)", [rule, name], "Хиты списаны");
+}
+export async function setTempHp(id: string, value: number, why = "") {
+  return call("select portal.set_temp_hp($1, $2, $3)", [id, value, note(why) || "Временные хиты"]);
+}
+export async function setDeathSaves(id: string, success: number, fail: number) {
+  return call("select portal.set_death_saves($1, $2, $3)", [id, success, fail]);
+}
+export async function setInspiration(id: string, on: boolean) {
+  return call("select portal.set_inspiration($1, $2)", [id, on]);
+}
+export async function useResource(id: string, delta: number, why = "") {
+  return call("select portal.use_resource($1, $2, $3)", [id, delta, note(why) || (delta > 0 ? "Потрачено" : "Возвращено")]);
+}
+export async function useItem(id: string, why = "") {
+  return call("select portal.use_item($1, 1, $2)", [id, note(why) || "Использовано"]);
+}
+export async function setCondition(id: string, key: string, on: boolean, level: number | null = null) {
+  return call("select portal.set_condition($1, $2, $3, $4)", [id, key, on, level]);
+}
+export async function shortRest(_: State, form: FormData) {
+  return call("select portal.short_rest($1, $2, $3)", [str(form, "id"), Number(str(form, "dice") || 0), Number(str(form, "rolled") || 0)], "Короткий отдых завершён");
+}
+export async function longRest(id: string) {
+  return call("select portal.long_rest($1)", [id], "Продолжительный отдых завершён");
+}
+export async function saveNote(_: State, form: FormData) {
+  return call("select portal.save_note($1, $2)", [str(form, "id"), String(form.get("body") ?? "")], "Заметка сохранена");
+}
+export async function sendRequest(_: State, form: FormData) {
+  const kind = str(form, "kind") === "level_up" ? "level_up" : "change";
+  const field = str(form, "field");
+  if (kind === "change" && !Object.hasOwn(REQUEST_FIELDS, field)) return { error: "Выберите, что изменить" };
+  return call("select portal.request_change($1, $2, $3, $4, $5)", [str(form, "id"), kind, field || null, str(form, "value") || null, str(form, "message")], "Запрос отправлен Мастеру");
+}
+export async function cancelRequest(id: string) {
+  return call("select portal.cancel_request($1)", [id], "Запрос отменён");
+}
+
+// ───────── Мастер ─────────
+
+async function attachImage(t: Tx, form: FormData, title: string, row: Record<string, unknown>, column: string, key = "image") {
+  const image = await parseImage(form, key);
+  if (image) row[column] = (await insert(t, "media", { title, ...image })).id;
+  else if (form.get(`remove_${key}`) === "on") row[column] = null;
+}
+
+export async function saveRow(_: State, form: FormData): Promise<State> {
+  const entity = str(form, "entity") as Entity, id = str(form, "row_id"), heroId = str(form, "hero_id");
+  if (!Object.hasOwn(ENTITIES, entity)) return { error: "Неизвестный раздел" };
+  const def = ENTITIES[entity];
+  return asGm(async (t) => {
+    const row = parseFields(def.fields, form);
+    if (entity === "resources") {
+      if (id) row.used = Math.min(Number(row.max), (await t.q("select used from portal.resources where id = $1", [id]))[0]?.used ?? 0);
+      if (row.kind === "pool") row.slot_level = null;
+      else if (row.slot_level === null) throw new UserError("Укажите круг ячеек");
+    }
+    if (def.fields.some((f) => f.type === "image")) await attachImage(t, form, String(row.title ?? row.name), row, "media_id");
+    if (id) return update(t, entity, "id", id, row);
+    if (def.perHero) row.character_id = heroId || null;
+    await insert(t, entity, row);
+  }, id ? "Сохранено" : "Добавлено");
+}
+
+/** Показать запись всей партии или снова спрятать. */
+export async function setShown(entity: "campaign_entries" | "quests" | "npcs", id: string, shown: boolean): Promise<State> {
+  if (!["campaign_entries", "quests", "npcs"].includes(entity)) return { error: "Неизвестный раздел" };
+  return asGm(async (t) => {
+    await reason(t, shown ? "Показано партии" : "Скрыто от партии");
+    await update(t, entity, "id", id, { visibility: shown === true ? "party" : "gm", character_id: null });
+  });
+}
+
+export async function deleteRow(entity: Entity, id: string): Promise<State> {
+  if (!Object.hasOwn(ENTITIES, entity)) return { error: "Неизвестный раздел" };
+  return asGm((t) => t.q(`delete from portal.${entity} where id = $1`, [id]), "Удалено");
+}
+
+export async function moveItem(_: State, form: FormData) {
+  return asGm(async (t) => {
+    await reason(t, "Предмет передан");
+    await update(t, "inventory", "id", str(form, "row_id"), { character_id: str(form, "to") || null, equipped: false });
+  }, "Предмет передан");
+}
+
+export async function saveHero(_: State, form: FormData) {
+  return asGm(async (t) => {
+    const id = str(form, "id");
+    await reason(t, "Правка листа");
+    const row = parseFields(HERO_FIELDS, form);
+    await attachImage(t, form, String(row.name), row, "portrait_media_id");
+    await attachImage(t, form, String(row.name), row, "art_media_id", "art");
+    await update(t, "characters", "id", id, row);
+    const stats = parseFields(STAT_FIELDS, form);
+    // Текущие хиты в форме не правим: пока Мастер печатал, игрок мог их изменить
+    const [now] = await t.q("select hp_current from portal.character_stats where character_id = $1 for update", [id]);
+    stats.hp_current = stats.hp_max === null ? null : Math.min(now?.hp_current ?? Infinity, Number(stats.hp_max));
+    stats.saves = JSON.stringify(ABILITY_KEYS.filter((k) => form.get(`save_${k}`) === "on"));
+    stats.skills = JSON.stringify(Object.fromEntries(SKILL_KEYS.map((k) => [k, str(form, `skill_${k}`)]).filter(([, v]) => v === "prof" || v === "expert")));
+    await update(t, "character_stats", "character_id", id, stats);
+  });
+}
+
+export async function applyLevelUp(_: State, form: FormData): Promise<State> {
+  const slug = str(form, "slug");
+  const res = await asGm(async (t) => {
+    const [c] = await t.q("select c.*, s.con, s.hit_die, s.hp_max, s.hp_current from portal.characters c join portal.character_stats s on s.character_id = c.id where slug = $1 for update of c", [slug]);
+    if (!c) throw new UserError("Персонаж не найден");
+    if (c.level !== Number(str(form, "from"))) throw new UserError("Уровень уже изменился: обновите страницу");
+    if (c.level >= 20) throw new UserError("Это максимальный уровень");
+    const up = proposeLevelUp(c as any);
+    await reason(t, `Повышение до ${up.to}-го уровня`);
+    const char: Record<string, unknown> = { level: up.to };
+    if (str(form, "subclass")) char.subclass = str(form, "subclass").slice(0, 100);
+    await update(t, "characters", "id", c.id, char);
+
+    const stats: Record<string, unknown> = { prof_bonus: up.prof };
+    const gain = str(form, "hp_gain");
+    if (c.hp_max !== null) {
+      if (!/^\d{1,3}$/.test(gain) || Number(gain) < 1) throw new UserError("Укажите прирост хитов: не меньше 1");
+      stats.hp_max = c.hp_max + Number(gain);
+      stats.hp_current = c.hp_current + Number(gain);
+    }
+    for (const k of ABILITY_KEYS) if (str(form, `new_${k}`)) {
+      const n = Number(str(form, `new_${k}`));
+      if (!Number.isInteger(n) || n < 1 || n > 30) throw new UserError("Характеристика должна быть от 1 до 30");
+      stats[k] = n;
+    }
+    await update(t, "character_stats", "character_id", c.id, stats);
+
+    for (const [i, f] of up.features.entries()) if (form.get(`feature_${i}`) === "on")
+      await insert(t, "features", { character_id: c.id, name: f.name, body: f.body, level: up.to, origin: "class" });
+    for (const [i, choice] of up.choices.entries()) {
+      const picked = str(form, `choice_${i}`);
+      await insert(t, "features", { character_id: c.id, name: choice, body: picked || "Выбор ещё не сделан", level: up.to, origin: "class", confirmed: !!picked, sort: 50 + i });
+    }
+    for (const [i, p] of up.pools.entries()) if (form.get(`pool_${i}`) === "on") {
+      const [old] = await t.q("select id from portal.resources where character_id = $1 and (name = $2 or (kind = 'slot' and slot_level = $3::int))", [c.id, p.name, p.slotLevel]);
+      if (old) await update(t, "resources", "id", old.id, { max: p.max });
+      else await insert(t, "resources", { character_id: c.id, name: p.name, max: p.max, recharge: p.recharge, kind: p.slotLevel ? "slot" : "pool", slot_level: p.slotLevel });
+    }
+    await t.q("update portal.change_requests set status = 'approved', gm_comment = $2, resolved_by = portal.uid(), resolved_at = now() where character_id = $1 and kind = 'level_up' and status = 'pending'", [c.id, str(form, "comment")]);
+  });
+  if (res?.ok) redirect(`${await base()}/hero/${slug}`);
+  return res;
+}
+
+export async function resolveRequest(_: State, form: FormData) {
+  const approve = str(form, "decision") === "approve";
+  return asGm(async (t) => {
+    const [r] = await t.q(
+      "update portal.change_requests set status = $2, gm_comment = $3, resolved_by = portal.uid(), resolved_at = now() where id = $1 and status = 'pending' returning *",
+      [str(form, "id"), approve ? "approved" : "rejected", str(form, "comment")]);
+    if (!r) throw new UserError("Запрос уже закрыт");
+    if (!approve || r.field === "other") return;
+    if (r.kind === "level_up") throw new UserError("Повышение уровня подтверждается на его отдельной странице");
+    await reason(t, "Одобрен запрос игрока");
+    if (r.field === "item") return insert(t, "inventory", { character_id: r.character_id, name: r.value });
+    if (!Object.hasOwn(REQUEST_FIELDS, r.field)) throw new UserError("Неизвестное поле");
+    const n = Number(r.value);
+    if (r.field === "hp_max") await t.q("update portal.character_stats set hp_max = $2::int, hp_current = least(coalesce(hp_current, $2::int), $2::int) where character_id = $1", [r.character_id, n]);
+    else await update(t, "character_stats", "character_id", r.character_id, { [r.field]: n });
+  }, approve ? "Одобрено" : "Отклонено");
+}
+
+export async function savePerson(_: State, form: FormData) {
+  return asGm(async (t) => {
+    const id = str(form, "user_id"), role = str(form, "role"), heroId = str(form, "hero");
+    if (!["off", "player", "gm"].includes(role)) throw new UserError("Неизвестная роль");
+    await reason(t, "Изменён доступ");
+    await update(t, "profiles", "user_id", id, { role, display_name: str(form, "display_name").slice(0, 80) });
+    await t.q("update portal.characters set owner_user_id = null where owner_user_id = $1 and id::text <> $2", [id, heroId]);
+    if (heroId) await t.q("update portal.characters set owner_user_id = $1 where id = $2 and owner_user_id is distinct from $1", [id, heroId]);
+  });
+}
+
+export async function addPerson(_: State, form: FormData) {
+  return asGm(async (t) => {
+    const name = str(form, "display_name").slice(0, 80);
+    if (!name) throw new UserError("Напишите имя");
+    const { user_id } = await insert(t, "profiles", { display_name: name });
+    await insert(t, "links", { user_id, key: newKey() });
+  }, "Ссылка создана");
+}
+
+/** Старая ссылка сразу перестаёт работать. */
+export async function resetLink(userId: string): Promise<State> {
+  const me = await requireMember(), key = newKey();
+  const res = await asGm((t) => update(t, "links", "user_id", userId, { key }));
+  if (res?.ok && me.id === userId) redirect(`/k/${key}/gm/people`);
+  return res;
+}
+
+export async function saveShares(_: State, form: FormData) {
+  return asGm(async (t) => {
+    await reason(t, "Что видит партия");
+    const row = Object.fromEntries(Object.keys(SHARE_FIELDS).map((k) => [k, form.get(k) === "on"]));
+    if (!row.name && Object.values(row).some(Boolean)) throw new UserError("Чтобы открыть остальное, откройте имя");
+    await update(t, "character_shares", "character_id", str(form, "id"), row);
+  });
+}
+
+export async function saveCampaign(_: State, form: FormData) {
+  return asGm(async (t) => {
+    const title = str(form, "title"), progression = str(form, "progression");
+    if (!title) throw new UserError("Укажите название");
+    const nextGame = str(form, "next_game");
+    if (nextGame && !/^\d{4}-\d{2}-\d{2}$/.test(nextGame)) throw new UserError("Неверная дата");
+    await t.q("update portal.campaign set title = $1, subtitle = $2, progression = $3, next_game = $4::date", [title.slice(0, 200), str(form, "subtitle").slice(0, 200), progression === "xp" ? "xp" : "milestone", nextGame || null]);
+  });
+}
+
+export async function revertBatch(batch: string) {
+  if (!/^\d+$/.test(batch)) return { error: "Неизвестное изменение" };
+  return asGm((t) => t.q("select portal.revert_batch($1::text::bigint)", [batch]), "Изменение отменено");
+}

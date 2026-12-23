@@ -1,0 +1,31 @@
+import Link from "@/components/link";
+import { Conditions, HpPanel } from "@/components/play";
+import { Portrait } from "@/components/ui";
+import type { Condition, Hero, Stats } from "@/lib/queries";
+import { mod, signed } from "@/lib/rules";
+import { query, requireGm } from "@/lib/session";
+
+export default async function Table() {
+  await requireGm();
+  const { heroes, conds, pending } = await query(async (t) => ({
+    heroes: await t.q<Hero & Stats & { attacks: number; items: number }>(`select s.*, c.*, (select count(*)::int from portal.attacks a where a.character_id = c.id) as attacks,
+      (select count(*)::int from portal.inventory i where i.character_id = c.id) as items from portal.characters c join portal.character_stats s on s.character_id = c.id order by c.sort`),
+    conds: await t.q<Condition & { character_id: string }>("select character_id, key, level from portal.conditions order by key"),
+    pending: await t.q("select r.id, r.kind, c.name, c.slug from portal.change_requests r join portal.characters c on c.id = r.character_id where r.status = 'pending' order by r.created_at"),
+  }));
+  return <>
+    <h1 className="page-title">Стол Мастера</h1>
+    {pending.length > 0 && <p className="notice"><strong>Ждут решения: {pending.length}.</strong> {[...new Set(pending.map((p) => p.name))].join(", ")}. <Link href="/gm/requests">Открыть запросы</Link></p>}
+    <div className="table-grid">{heroes.map((h) => {
+      const missing = [h.str === null && "характеристики", h.ac === null && "КД", h.hp_max === null && "хиты", !Object.keys(h.skills).length && "навыки", !h.attacks && "атаки", !h.items && "снаряжение", h.gp === null && "деньги"].filter(Boolean);
+      const wis = h.wis === null ? null : 10 + mod(h.wis) + (h.skills.perception === "expert" ? 2 : h.skills.perception ? 1 : 0) * (h.prof_bonus ?? 0);
+      return <section key={h.id} className="sheet mini">
+        <header><Portrait media={h.portrait_media_id} name={h.name} size="s" /><div><h2><Link href={`/hero/${h.slug}`}>{h.name}</Link></h2><p className="soft">{h.class_name}, {h.level}-й уровень</p></div></header>
+        <HpPanel compact id={h.id} hp={{ cur: h.hp_current, max: h.hp_max, temp: h.hp_temp }} deaths={[h.death_success, h.death_fail]} />
+        <dl className="vitals vitals-3"><div><dt>КД</dt><dd>{h.ac ?? "—"}</dd></div><div><dt>Инициатива</dt><dd>{h.initiative !== null ? signed(h.initiative) : h.dex === null ? "—" : signed(mod(h.dex))}</dd></div><div><dt>Пасс. вним.</dt><dd>{wis ?? "—"}</dd></div></dl>
+        <Conditions id={h.id} list={conds.filter((c) => c.character_id === h.id)} />
+        {missing.length > 0 && <p className="note">Не внесено: {missing.join(", ")}. <Link href={`/gm/hero/${h.slug}`}>Заполнить</Link></p>}
+      </section>;
+    })}</div>
+  </>;
+}

@@ -1,0 +1,43 @@
+import Link, { Media } from "@/components/link";
+import { setShown } from "@/app/actions";
+import { ActButton, Editor } from "@/components/forms";
+import { day, Markdown, Portrait, VisTag } from "@/components/ui";
+import { lastSession, nextGame } from "@/lib/queries";
+import { query, requireMember } from "@/lib/session";
+
+const TABS = { journal: "Сессии", quests: "Задания", npcs: "NPC", world: "Мир", comic: "Комикс" };
+const KIND: Record<string, string> = { event: "Событие", clue: "Зацепка", place: "Место" };
+const STATUS: Record<string, string> = { active: "Активные", paused: "Отложенные", done: "Выполненные", failed: "Проваленные" };
+
+export default async function Story({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const user = await requireMember(), gm = user.role === "gm";
+  const wanted = (await searchParams).tab ?? "journal", tab = Object.hasOwn(TABS, wanted) ? wanted : "journal";
+  const { last, next, rows, heroes } = await query(async (t) => ({
+    last: await lastSession(t), next: await nextGame(t),
+    rows: tab === "comic" ? [] : tab === "quests" ? await t.q("select * from portal.quests order by array_position(array['active','paused','done','failed'], status), created_at desc")
+      : tab === "npcs" ? await t.q("select * from portal.npcs order by name")
+      : await t.q(`select *, happened_on::text as happened_on from portal.campaign_entries where ${tab === "journal" ? "kind in ('session', 'event')" : "kind in ('clue', 'place')"} order by session_no desc nulls first, created_at desc`),
+    heroes: await t.q<{ id: string; name: string }>("select id, name from portal.characters order by sort"),
+  }));
+  const name = (id: string | null) => heroes.find((h) => h.id === id)?.name;
+  const tools = (entity: "quests" | "npcs" | "campaign_entries", r: any) => gm && <div className="row"><Editor entity={entity} heroes={heroes} row={{ ...r, visibility: r.visibility === "character" ? `character:${r.character_id}` : r.visibility, created_at: undefined }} />{r.visibility === "gm" && <ActButton act={setShown.bind(null, entity, r.id, true)} confirm="Точно показать всем?">Показать партии</ActButton>}{r.visibility === "party" && <ActButton act={setShown.bind(null, entity, r.id, false)} className="link">Спрятать</ActButton>}</div>;
+  const vis = (r: any) => (gm || r.visibility !== "party") && <VisTag visibility={r.visibility} hero={gm ? name(r.character_id) : "вы и Мастер"} />;
+
+  return <>
+    <h1 className="page-title">Хроника</h1>
+    {tab === "journal" && next && <p className="under">Ближайшая игра: {day(new Date(next))}</p>}
+    {tab === "journal" && last && <section className="last"><h2>В прошлый раз</h2><p className="last-text">{last.summary || last.title}</p><p>{last.session_no !== null && `Сессия ${last.session_no}: `}«{last.title}»</p></section>}
+    <nav className="tabs tabs-dark" aria-label="Разделы хроники">{Object.entries(TABS).map(([k, l]) => <Link key={k} href={k === "journal" ? "/story" : `/story?tab=${k}`} aria-current={k === tab ? "page" : undefined}>{l}</Link>)}</nav>
+    {tab === "comic" ? <section className="sheet soon"><h2>Комикс в разработке</h2><p>Здесь появится комикс о приключениях партии.</p></section> : <section className="sheet">
+      {gm && <Editor entity={tab === "quests" ? "quests" : tab === "npcs" ? "npcs" : "campaign_entries"} heroes={heroes} />}
+      {!rows.length && <p className="empty">{gm ? "Пока пусто. Добавьте первую запись: по умолчанию её видите только вы." : "Мастер ещё ничего сюда не добавил."}</p>}
+      {(tab === "journal" || tab === "world") && <ol className="tale">{rows.map((r) => <li key={r.id}>
+        <span className="tale-no">{r.kind === "session" ? r.session_no ?? "•" : "•"}</span>
+        <div><h2>{r.title}</h2><p className="soft">{[r.kind !== "session" && KIND[r.kind], r.happened_on && day(r.happened_on)].filter(Boolean).join(", ")} {vis(r)}</p>
+          {r.media_id && <Media className="scene" id={r.media_id} alt="" loading="lazy" />}
+          {r.summary && r.id !== last?.id && <p className="lead">{r.summary}</p>}{r.body && <Markdown text={r.body} />}{tools("campaign_entries", r)}</div></li>)}</ol>}
+      {tab === "quests" && Object.keys(STATUS).filter((k) => rows.some((r) => r.status === k)).map((k) => <div key={k} className={`block quests-${k}`}><h2>{STATUS[k]}</h2><ul className="plain">{rows.filter((r) => r.status === k).map((r) => <li key={r.id}><strong>{r.title}</strong> {vis(r)}{r.body && <Markdown text={r.body} />}{tools("quests", r)}</li>)}</ul></div>)}
+      {tab === "npcs" && <ul className="roster">{rows.map((r) => <li key={r.id}><Portrait media={r.media_id} name={r.name} /><div><strong>{r.name}</strong> {vis(r)}<p className="soft">{[r.role, r.place].filter(Boolean).join(", ")}</p>{r.body && <Markdown text={r.body} />}{tools("npcs", r)}</div></li>)}</ul>}
+    </section>}
+  </>;
+}

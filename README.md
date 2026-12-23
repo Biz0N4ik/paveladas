@@ -21,6 +21,7 @@ cv/
 ├── tools/
 │   ├── build_en.py                    сборка docs/en/*.html из русских страниц
 │   └── wire_lang.py                   переключатель RU/EN, hreflang, подпись в футере
+├── party-portal/                      отдельный проект: кабинет партии D&D: исходники, из них собирается docs/dnd/ (см. party-portal/README.md)
 ├── .gitignore
 └── README.md
 ```
