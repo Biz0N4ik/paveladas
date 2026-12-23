@@ -131,11 +131,12 @@ export async function saveRow(_: State, form: FormData): Promise<State> {
 }
 
 /** Показать запись всей партии или снова спрятать. */
-export async function setShown(entity: "campaign_entries" | "quests" | "npcs" | "comics", id: string, shown: boolean): Promise<State> {
+export async function setShown(entity: "campaign_entries" | "quests" | "npcs" | "comics", id: string, shown: boolean, hero?: string): Promise<State> {
   if (!["campaign_entries", "quests", "npcs", "comics"].includes(entity)) return { error: "Неизвестный раздел" };
   return asGm(async (t) => {
-    await reason(t, shown ? "Показано партии" : "Скрыто от партии");
-    await update(t, entity, "id", id, { visibility: shown === true ? "party" : "gm", character_id: null });
+    const one = shown === true && typeof hero === "string" ? hero : null;
+    await reason(t, one ? "Показано одному герою" : shown ? "Показано партии" : "Скрыто от игроков");
+    await update(t, entity, "id", id, { visibility: one ? "character" : shown === true ? "party" : "gm", character_id: one });
   });
 }
 
