@@ -20,9 +20,10 @@ test("дополнение применяется один раз и не зат
     assert.ok(rows.every((r) => r.media_id && r.visibility === "gm"));
     assert.equal(rows[1].body, "правка Мастера");
     const [hero] = await db.asOwner((t) => t.q("select id, slug from portal.characters limit 1"));
-    await applyUpdate(db, "c", open(seal({ reason: "тест", comics: [{ title: "Приквел", hero: hero.slug, panels: [{ sort: 0, body: "новый", was: "", image: { ...image, data: "BBBB" }, wasImage: createHash("sha256").update(Buffer.from("AAAA", "base64")).digest("hex") }, { sort: 1, body: "новый", was: "черновик", image: { ...image, data: "BBBB" }, wasImage: "другая" }] }] }, key), key));
-    const after = await db.asOwner((t) => t.q("select body, visibility, character_id, encode(m.bytes, 'base64') as pic from portal.comic_panels p join portal.comics c on c.id = comic_id join portal.media m on m.id = p.media_id order by p.sort"));
+    await applyUpdate(db, "c", open(seal({ reason: "тест", comics: [{ title: "Приквел", hero: hero.slug, panels: [{ sort: 0, wide: true, body: "новый", was: "", image: { ...image, data: "BBBB" }, wasImage: createHash("sha256").update(Buffer.from("AAAA", "base64")).digest("hex") }, { sort: 1, wide: true, body: "новый", was: "черновик", image: { ...image, data: "BBBB" }, wasImage: "другая" }] }] }, key), key));
+    const after = await db.asOwner((t) => t.q("select body, wide, visibility, character_id, encode(m.bytes, 'base64') as pic from portal.comic_panels p join portal.comics c on c.id = comic_id join portal.media m on m.id = p.media_id order by p.sort"));
     assert.deepEqual(after.map((r) => r.body), ["новый", "правка Мастера"]);
+    assert.deepEqual(after.map((r) => r.wide), [true, false]);
     assert.deepEqual(after.map((r) => r.pic), ["BBBB", "AAAA"]);
     assert.ok(after.every((r) => r.visibility === "character" && r.character_id === hero.id));
   } finally { await db.close(); }

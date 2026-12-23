@@ -31,7 +31,7 @@ export function open(bytes: Buffer, key: Buffer) {
   return schema.parse(JSON.parse(gunzipSync(Buffer.concat([d.update(bytes.subarray(28)), d.final()])).toString("utf8")));
 }
 
-/** Применяет один раз. Новый комикс видит только Мастер; в существующем заполняет кадры без картинки, а текст меняет, только если он совпадает с was (картинку: если её sha256 совпадает с wasImage). */
+/** Применяет один раз. Новый комикс видит только Мастер; в существующем заполняет кадры без картинки, а текст, ширину и описание меняет, только если текст совпадает с was (картинку: если её sha256 совпадает с wasImage). */
 export async function applyUpdate(db: Db, name: string, u: z.output<typeof schema>): Promise<string> {
   return db.asOwner(async (t) => {
     const mark = `update:${name}`, done: string[] = [];
@@ -55,7 +55,7 @@ export async function applyUpdate(db: Db, name: string, u: z.output<typeof schem
         if (pic) drawn++;
         if (row) {
           if (pic) await t.q("update portal.comic_panels set media_id = $1 where id = $2", [pic, row.id]);
-          if (p.was !== undefined) await t.q("update portal.comic_panels set body = $1 where id = $2 and body = $3", [p.body, row.id, p.was]);
+          if (p.was !== undefined) await t.q("update portal.comic_panels set body = $1, wide = $4, sketch = $5 where id = $2 and body = $3", [p.body, row.id, p.was, p.wide, p.sketch]);
         }
         else await t.q("insert into portal.comic_panels (comic_id, sort, wide, body, sketch, media_id) values ($1, $2, $3, $4, $5, $6)", [id, p.sort, p.wide, p.body, p.sketch, pic]);
       }
