@@ -41,7 +41,7 @@ export default async function Story({ searchParams }: { searchParams: Promise<{ 
       {(tab === "journal" || tab === "world") && <ol className="tale">{rows.map((r) => <li key={r.id}>
         <span className="tale-no">{r.kind === "session" ? r.session_no ?? "•" : "•"}</span>
         <div><h2>{r.title}</h2><p className="soft">{[r.kind !== "session" && KIND[r.kind], r.happened_on && day(r.happened_on)].filter(Boolean).join(", ")} {vis(r)}</p>
-          {r.media_id && <Media className="scene" id={r.media_id} alt="" loading="lazy" />}
+          {r.media_id && <A href={`/media/${r.media_id}`} target="_blank" rel="noreferrer" aria-label={`Открыть картинку: ${r.title}`}><Media className="scene" id={r.media_id} alt="" loading="lazy" /></A>}
           {r.summary && r.id !== last?.id && <p className="lead">{r.summary}</p>}{r.body && <Markdown text={r.body} />}{tools("campaign_entries", r)}</div></li>)}</ol>}
       {tab === "quests" && Object.keys(STATUS).filter((k) => rows.some((r) => r.status === k)).map((k) => <div key={k} className={`block quests-${k}`}><h2>{STATUS[k]}</h2><ul className="plain">{rows.filter((r) => r.status === k).map((r) => <li key={r.id}><strong>{r.title}</strong> {vis(r)}{r.body && <Markdown text={r.body} />}{tools("quests", r)}</li>)}</ul></div>)}
       {tab === "npcs" && <ul className="roster">{rows.map((r) => <li key={r.id}>{r.media_id ? <A className="portrait-link" href={`/media/${r.media_id}`} target="_blank" rel="noreferrer" title="Открыть портрет"><Portrait media={r.media_id} name={r.name} /></A> : <Portrait media={null} name={r.name} />}<div><strong>{r.name}</strong> {vis(r)}<p className="soft">{[r.role, r.place].filter(Boolean).join(", ")}</p>{r.body && <Markdown text={r.body} />}{tools("npcs", r)}</div></li>)}</ul>}

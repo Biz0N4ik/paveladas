@@ -42,6 +42,11 @@ test("запись хроники приходит скрытой и откры�
     await db.asUser(GM, (t) => t.q("update portal.campaign_entries set visibility = 'character', character_id = (select id from portal.characters where owner_user_id = $1) where title = 'Письмо 1'", [MIRA]));
     assert.deepEqual([await seen(MIRA), await seen(OKTAV)], [["Письмо 1: тайна"], []]);
     assert.deepEqual([await media(MIRA), await media(OKTAV)], [1, 0]);
+    const wasImage = createHash("sha256").update(Buffer.from("AAAA", "base64")).digest("hex"), next = { ...image, data: "BBBB" };
+    await applyUpdate(db, "c", open(seal({ reason: "тест", entries: [{ ...entry("Письмо 1", "новое"), was: "тайна", image: next, wasImage }, { ...entry("Письмо 2", "новое"), was: "другое", image: next, wasImage: "другая" }] }, key), key));
+    const after = await db.asOwner((t) => t.q("select body, visibility, encode(m.bytes, 'base64') as pic from portal.campaign_entries e join portal.media m on m.id = media_id where e.title like 'Письмо%' order by e.title"));
+    assert.deepEqual(after.map((r) => [r.body, r.visibility, r.pic]), [["новое", "character", "BBBB"], ["тайна", "gm", "AAAA"]]);
+    assert.deepEqual([await seen(MIRA), await seen(OKTAV)], [["Письмо 1: новое"], []]);
   } finally { await db.close(); }
 });
 

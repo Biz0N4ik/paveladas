@@ -12,7 +12,7 @@ const image = z.strictObject({ mime: z.enum(["image/webp", "image/jpeg", "image/
 const schema = z.strictObject({
   reason: z.string(),
   portraits: z.array(z.strictObject({ npc: z.string(), image })).default([]),
-  entries: z.array(z.strictObject({ kind: z.enum(["session", "event", "clue", "place"]), title: z.string(), summary: z.string().default(""), body: z.string().default(""), image: image.optional() })).default([]),
+  entries: z.array(z.strictObject({ kind: z.enum(["session", "event", "clue", "place"]), title: z.string(), summary: z.string().default(""), body: z.string().default(""), was: z.string().optional(), wasImage: z.string().optional(), image: image.optional() })).default([]),
   comics: z.array(z.strictObject({
     title: z.string(), subtitle: z.string().default(""),
     hero: z.string().optional(), // открыть этому герою, если комикс пока видит только Мастер
@@ -32,7 +32,7 @@ export function open(bytes: Buffer, key: Buffer) {
   return schema.parse(JSON.parse(gunzipSync(Buffer.concat([d.update(bytes.subarray(28)), d.final()])).toString("utf8")));
 }
 
-/** Применяет один раз. Новую запись хроники видит только Мастер, запись с таким же заголовком не трогает. Новый комикс видит только Мастер; в существующем заполняет кадры без картинки, а текст, ширину и описание меняет, только если текст совпадает с was (картинку: если её sha256 совпадает с wasImage). */
+/** Применяет один раз. Новую запись хроники видит только Мастер, в записи с таким же заголовком меняет только текст, равный was, и картинку с sha256, равным wasImage. Новый комикс видит только Мастер; в существующем заполняет кадры без картинки, а текст, ширину и описание меняет, только если текст совпадает с was (картинку: если её sha256 совпадает с wasImage). */
 export async function applyUpdate(db: Db, name: string, u: z.output<typeof schema>): Promise<string> {
   return db.asOwner(async (t) => {
     const mark = `update:${name}`, done: string[] = [];
@@ -46,7 +46,14 @@ export async function applyUpdate(db: Db, name: string, u: z.output<typeof schem
       done.push(p.npc);
     }
     for (const e of u.entries) {
-      if ((await t.q("select 1 from portal.campaign_entries where title = $1", [e.title])).length) { done.push(`${e.title}: пропущено`); continue; }
+      const found = await t.q("select e.id, body, encode(sha256(m.bytes), 'hex') as hash from portal.campaign_entries e left join portal.media m on m.id = media_id where e.title = $1", [e.title]), [old] = found;
+      if (old) {
+        const text = found.length === 1 && e.was === old.body, pic = found.length === 1 && e.image && e.wasImage && e.wasImage === old.hash;
+        if (text) await t.q("update portal.campaign_entries set body = $1 where id = $2", [e.body, old.id]);
+        if (pic) await t.q("update portal.campaign_entries set media_id = $1 where id = $2", [await media(e.title, e.image!), old.id]);
+        done.push(`запись: текст ${text ? "заменён" : "не менялся"}, картинка ${pic ? "заменена" : "не менялась"}`);
+        continue;
+      }
       await t.q("insert into portal.campaign_entries (kind, title, summary, body, media_id, visibility) values ($1, $2, $3, $4, $5, 'gm')", [e.kind, e.title, e.summary, e.body, e.image ? await media(e.title, e.image) : null]);
       done.push("запись добавлена");
     }
