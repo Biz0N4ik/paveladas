@@ -14,7 +14,8 @@ const schema = z.strictObject({
   portraits: z.array(z.strictObject({ npc: z.string(), image })).default([]),
   comics: z.array(z.strictObject({
     title: z.string(), subtitle: z.string().default(""),
-    panels: z.array(z.strictObject({ sort: z.number().int(), wide: z.boolean().default(false), body: z.string().default(""), sketch: z.string().default(""), image: image.optional() })),
+    hero: z.string().optional(), // открыть этому герою, если комикс пока видит только Мастер
+    panels: z.array(z.strictObject({ sort: z.number().int(), wide: z.boolean().default(false), body: z.string().default(""), was: z.string().optional(), sketch: z.string().default(""), image: image.optional() })),
   })).default([]),
 });
 export type Update = z.input<typeof schema>;
@@ -30,7 +31,7 @@ export function open(bytes: Buffer, key: Buffer) {
   return schema.parse(JSON.parse(gunzipSync(Buffer.concat([d.update(bytes.subarray(28)), d.final()])).toString("utf8")));
 }
 
-/** Применяет один раз. Новый комикс видит только Мастер; в существующем заполняет лишь кадры без картинки. */
+/** Применяет один раз. Новый комикс видит только Мастер; в существующем заполняет кадры без картинки, а текст меняет, только если он совпадает с was. */
 export async function applyUpdate(db: Db, name: string, u: z.output<typeof schema>): Promise<string> {
   return db.asOwner(async (t) => {
     const mark = `update:${name}`, done: string[] = [];
@@ -52,8 +53,15 @@ export async function applyUpdate(db: Db, name: string, u: z.output<typeof schem
         const [row] = await t.q("select id, media_id from portal.comic_panels where comic_id = $1 and sort = $2", [id, p.sort]);
         const pic = p.image && !row?.media_id ? await media(`${c.title}, кадр ${p.sort}`, p.image) : null;
         if (pic) drawn++;
-        if (row) { if (pic) await t.q("update portal.comic_panels set media_id = $1 where id = $2", [pic, row.id]); }
+        if (row) {
+          if (pic) await t.q("update portal.comic_panels set media_id = $1 where id = $2", [pic, row.id]);
+          if (p.was !== undefined) await t.q("update portal.comic_panels set body = $1 where id = $2 and body = $3", [p.body, row.id, p.was]);
+        }
         else await t.q("insert into portal.comic_panels (comic_id, sort, wide, body, sketch, media_id) values ($1, $2, $3, $4, $5, $6)", [id, p.sort, p.wide, p.body, p.sketch, pic]);
+      }
+      if (c.hero) {
+        const open = await t.q("update portal.comics c set visibility = 'character', character_id = h.id from portal.characters h where c.id = $1 and c.visibility = 'gm' and h.slug = $2 returning c.id", [id, c.hero]);
+        done.push(open.length ? "комикс открыт герою" : "доступ к комиксу не менялся");
       }
       done.push(`комикс: кадров ${c.panels.length}, с картинкой ${drawn}`);
     }

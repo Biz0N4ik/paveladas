@@ -19,6 +19,11 @@ test("дополнение применяется один раз и не зат
     assert.equal(rows.length, 2);
     assert.ok(rows.every((r) => r.media_id && r.visibility === "gm"));
     assert.equal(rows[1].body, "правка Мастера");
+    const [hero] = await db.asOwner((t) => t.q("select id, slug from portal.characters limit 1"));
+    await applyUpdate(db, "c", open(seal({ reason: "тест", comics: [{ title: "Приквел", hero: hero.slug, panels: [{ sort: 0, body: "новый", was: "" }, { sort: 1, body: "новый", was: "черновик" }] }] }, key), key));
+    const after = await db.asOwner((t) => t.q("select body, visibility, character_id from portal.comic_panels p join portal.comics c on c.id = comic_id order by p.sort"));
+    assert.deepEqual(after.map((r) => r.body), ["новый", "правка Мастера"]);
+    assert.ok(after.every((r) => r.visibility === "character" && r.character_id === hero.id));
   } finally { await db.close(); }
 });
 
