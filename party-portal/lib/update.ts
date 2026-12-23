@@ -1,4 +1,4 @@
-// Дополнение кампании: картинки и комикс одним зашифрованным файлом updates/<имя>.bin.
+// Дополнение кампании: картинки, записи хроники и комикс одним зашифрованным файлом updates/<имя>.bin.
 // Ключ в git не лежит, без него файл бесполезен. Уже изменённое Мастером дополнение не трогает.
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -12,6 +12,7 @@ const image = z.strictObject({ mime: z.enum(["image/webp", "image/jpeg", "image/
 const schema = z.strictObject({
   reason: z.string(),
   portraits: z.array(z.strictObject({ npc: z.string(), image })).default([]),
+  entries: z.array(z.strictObject({ kind: z.enum(["session", "event", "clue", "place"]), title: z.string(), summary: z.string().default(""), body: z.string().default(""), image: image.optional() })).default([]),
   comics: z.array(z.strictObject({
     title: z.string(), subtitle: z.string().default(""),
     hero: z.string().optional(), // открыть этому герою, если комикс пока видит только Мастер
@@ -31,7 +32,7 @@ export function open(bytes: Buffer, key: Buffer) {
   return schema.parse(JSON.parse(gunzipSync(Buffer.concat([d.update(bytes.subarray(28)), d.final()])).toString("utf8")));
 }
 
-/** Применяет один раз. Новый комикс видит только Мастер; в существующем заполняет кадры без картинки, а текст, ширину и описание меняет, только если текст совпадает с was (картинку: если её sha256 совпадает с wasImage). */
+/** Применяет один раз. Новую запись хроники видит только Мастер, запись с таким же заголовком не трогает. Новый комикс видит только Мастер; в существующем заполняет кадры без картинки, а текст, ширину и описание меняет, только если текст совпадает с was (картинку: если её sha256 совпадает с wasImage). */
 export async function applyUpdate(db: Db, name: string, u: z.output<typeof schema>): Promise<string> {
   return db.asOwner(async (t) => {
     const mark = `update:${name}`, done: string[] = [];
@@ -43,6 +44,11 @@ export async function applyUpdate(db: Db, name: string, u: z.output<typeof schem
       if (rows.length !== 1 || rows[0].media_id) { done.push(`${p.npc}: пропущено`); continue; }
       await t.q("update portal.npcs set media_id = $1 where id = $2", [await media(p.npc, p.image), rows[0].id]);
       done.push(p.npc);
+    }
+    for (const e of u.entries) {
+      if ((await t.q("select 1 from portal.campaign_entries where title = $1", [e.title])).length) { done.push(`${e.title}: пропущено`); continue; }
+      await t.q("insert into portal.campaign_entries (kind, title, summary, body, media_id, visibility) values ($1, $2, $3, $4, $5, 'gm')", [e.kind, e.title, e.summary, e.body, e.image ? await media(e.title, e.image) : null]);
+      done.push("запись добавлена");
     }
     await t.q("select set_config('portal.batch', '', true)");
     for (const c of u.comics) {

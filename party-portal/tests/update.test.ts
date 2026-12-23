@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { parsePanel } from "../lib/comic";
 import { applyUpdate, open, seal } from "../lib/update";
-import { GM, testDb } from "./helpers";
+import { GM, MIRA, OKTAV, testDb } from "./helpers";
 
 test("дополнение применяется один раз и не затирает правки Мастера", async () => {
   const db = await testDb(), key = randomBytes(32), image = { mime: "image/webp" as const, data: "AAAA" };
@@ -26,6 +26,22 @@ test("дополнение применяется один раз и не зат
     assert.deepEqual(after.map((r) => r.wide), [true, false]);
     assert.deepEqual(after.map((r) => r.pic), ["BBBB", "AAAA"]);
     assert.ok(after.every((r) => r.visibility === "character" && r.character_id === hero.id));
+  } finally { await db.close(); }
+});
+
+test("запись хроники приходит скрытой и открывается одному герою", async () => {
+  const db = await testDb(), key = randomBytes(32), image = { mime: "image/webp" as const, data: "AAAA" };
+  try {
+    const entry = (title: string, body: string) => ({ kind: "clue" as const, title, body, image });
+    await applyUpdate(db, "a", open(seal({ reason: "тест", entries: [entry("Письмо 1", "тайна"), entry("Письмо 2", "тайна")] }, key), key));
+    await applyUpdate(db, "b", open(seal({ reason: "тест", entries: [entry("Письмо 1", "другое")] }, key), key));
+    const seen = async (u: string) => (await db.asUser(u, (t) => t.q("select title, body from portal.campaign_entries where title like 'Письмо%' order by title"))).map((r) => `${r.title}: ${r.body}`);
+    const media = async (u: string) => (await db.asUser(u, (t) => t.q("select 1 from portal.media where title like 'Письмо%'"))).length;
+    assert.deepEqual(await seen(GM), ["Письмо 1: тайна", "Письмо 2: тайна"]);
+    assert.deepEqual([await seen(MIRA), await seen(OKTAV)], [[], []]);
+    await db.asUser(GM, (t) => t.q("update portal.campaign_entries set visibility = 'character', character_id = (select id from portal.characters where owner_user_id = $1) where title = 'Письмо 1'", [MIRA]));
+    assert.deepEqual([await seen(MIRA), await seen(OKTAV)], [["Письмо 1: тайна"], []]);
+    assert.deepEqual([await media(MIRA), await media(OKTAV)], [1, 0]);
   } finally { await db.close(); }
 });
 

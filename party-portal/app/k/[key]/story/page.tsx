@@ -20,7 +20,10 @@ export default async function Story({ searchParams }: { searchParams: Promise<{ 
     heroes: await t.q<{ id: string; name: string }>("select id, name from portal.characters order by sort"),
   }));
   const name = (id: string | null) => heroes.find((h) => h.id === id)?.name;
-  const tools = (entity: "quests" | "npcs" | "campaign_entries", r: any) => gm && <div className="row"><Editor entity={entity} heroes={heroes} row={{ ...r, visibility: r.visibility === "character" ? `character:${r.character_id}` : r.visibility, created_at: undefined }} />{r.visibility === "gm" && <ActButton act={setShown.bind(null, entity, r.id, true)} confirm="Точно показать всем?">Показать партии</ActButton>}{r.visibility === "party" && <ActButton act={setShown.bind(null, entity, r.id, false)} className="link">Спрятать</ActButton>}</div>;
+  const tools = (entity: "quests" | "npcs" | "campaign_entries", r: any) => gm && <div className="row"><Editor entity={entity} heroes={heroes} row={{ ...r, visibility: r.visibility === "character" ? `character:${r.character_id}` : r.visibility, created_at: undefined }} />{r.visibility === "gm" ? <>
+    <details className="give"><summary className="btn">Показать герою</summary><div className="row">{heroes.map((h) => <ActButton key={h.id} act={setShown.bind(null, entity, r.id, true, h.id)} confirm={`Точно? Увидит только ${h.name}`}>{h.name}</ActButton>)}</div></details>
+    <ActButton act={setShown.bind(null, entity, r.id, true)} className="link" confirm="Точно показать всем?">Показать партии</ActButton></>
+    : <ActButton act={setShown.bind(null, entity, r.id, false)} className="link">Спрятать</ActButton>}</div>;
   const vis = (r: any) => (gm || r.visibility !== "party") && <VisTag visibility={r.visibility} hero={gm ? name(r.character_id) : "вы и Мастер"} />;
 
   return <>
