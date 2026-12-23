@@ -17,6 +17,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "pages": "tsx scripts/pages.ts",
+    "bundle": "tsx scripts/bundle.ts",
     "check:leaks": "tsx scripts/check-leaks.ts"
   },
   "dependencies": {
