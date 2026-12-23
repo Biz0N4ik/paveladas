@@ -122,16 +122,17 @@ export async function saveRow(_: State, form: FormData): Promise<State> {
       if (row.kind === "pool") row.slot_level = null;
       else if (row.slot_level === null) throw new UserError("Укажите круг ячеек");
     }
-    if (def.fields.some((f) => f.type === "image")) await attachImage(t, form, String(row.title ?? row.name), row, "media_id");
+    if (def.fields.some((f) => f.type === "image")) await attachImage(t, form, String(row.title ?? row.name ?? "Кадр комикса"), row, "media_id");
     if (id) return update(t, entity, "id", id, row);
     if (def.perHero) row.character_id = heroId || null;
+    if (entity === "comic_panels") row.comic_id = str(form, "comic_id");
     await insert(t, entity, row);
   }, id ? "Сохранено" : "Добавлено");
 }
 
 /** Показать запись всей партии или снова спрятать. */
-export async function setShown(entity: "campaign_entries" | "quests" | "npcs", id: string, shown: boolean): Promise<State> {
-  if (!["campaign_entries", "quests", "npcs"].includes(entity)) return { error: "Неизвестный раздел" };
+export async function setShown(entity: "campaign_entries" | "quests" | "npcs" | "comics", id: string, shown: boolean): Promise<State> {
+  if (!["campaign_entries", "quests", "npcs", "comics"].includes(entity)) return { error: "Неизвестный раздел" };
   return asGm(async (t) => {
     await reason(t, shown ? "Показано партии" : "Скрыто от партии");
     await update(t, entity, "id", id, { visibility: shown === true ? "party" : "gm", character_id: null });

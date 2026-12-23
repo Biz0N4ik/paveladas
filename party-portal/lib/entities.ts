@@ -8,7 +8,7 @@ const body = (label = "Описание"): Field => ({ key: "body", label, type:
 const visibility: Field = { key: "visibility", label: "Кто видит", type: "visibility" };
 
 type Def = { one: string; perHero: boolean; title: string; fields: Field[] };
-export type Entity = "attacks" | "features" | "spells" | "resources" | "inventory" | "campaign_entries" | "quests" | "npcs" | "gm_secrets" | "homebrew_rules";
+export type Entity = "attacks" | "features" | "spells" | "resources" | "inventory" | "campaign_entries" | "quests" | "npcs" | "gm_secrets" | "homebrew_rules" | "comics" | "comic_panels";
 export const ENTITIES: Record<Entity, Def> = {
   attacks: { one: "атаку", perHero: true, title: "name", fields: [
     { key: "name", label: "Название", type: "text", required: true }, { key: "to_hit", label: "Бонус атаки", type: "text", hint: "+5" },
@@ -44,6 +44,12 @@ export const ENTITIES: Record<Entity, Def> = {
     { key: "title", label: "Заголовок", type: "text", required: true, wide: true }, body("Текст") ] },
   homebrew_rules: { one: "правило", perHero: false, title: "title", fields: [
     { key: "title", label: "Название", type: "text", required: true, wide: true }, body(), { key: "enabled", label: "Действует", type: "check" } ] },
+  comics: { one: "комикс", perHero: false, title: "title", fields: [
+    { key: "title", label: "Название", type: "text", required: true, wide: true }, { key: "subtitle", label: "Строка над названием", type: "text", def: "" }, visibility ] },
+  comic_panels: { one: "кадр", perHero: false, title: "sort", fields: [
+    { key: "sort", label: "Номер кадра", type: "int", min: 0, max: 999, def: 0, hint: "0: обложка" }, { key: "wide", label: "Во всю ширину", type: "check" },
+    { key: "body", label: "Текст в кадре", type: "area", hint: "Каждая строка отдельно. Реплика: «— Имя: Привет!». Локация: «@ Город | где это». Стрелка в конце: «< To Be Continued». Положение: «[низ право]» в начале строки" },
+    { key: "sketch", label: "Что нарисовать", type: "area", def: "", hint: "видите только вы" }, { key: "image", label: "Картинка", type: "image" } ] },
 };
 
 export const HERO_FIELDS: Field[] = [
@@ -82,5 +88,5 @@ for (const e of [{ fields: HERO_FIELDS }, { fields: STAT_FIELDS }, ...Object.val
 export const fieldLabel = (key: string) => labels[key] ?? key;
 export const ENTITY_NAMES: Record<string, string> = {
   characters: "Карточка", character_stats: "Показатели", attacks: "Атака", features: "Умение", spells: "Заклинание", resources: "Ресурс", inventory: "Предмет", conditions: "Состояние",
-  character_shares: "Что видит партия", campaign: "Кампания", homebrew_rules: "Домашнее правило", campaign_entries: "Хроника", quests: "Задание", npcs: "NPC", gm_secrets: "Секрет", profiles: "Доступ",
+  character_shares: "Что видит партия", campaign: "Кампания", homebrew_rules: "Домашнее правило", campaign_entries: "Хроника", quests: "Задание", npcs: "NPC", gm_secrets: "Секрет", comics: "Комикс", comic_panels: "Кадр комикса", profiles: "Доступ",
 };

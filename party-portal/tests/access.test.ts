@@ -14,7 +14,7 @@ after(() => db.close());
 
 const as = (user: string, sql: string, params: unknown[] = []) => db.asUser(user, (t) => t.q(sql, params));
 const TABLES = ["profiles", "links", "campaign", "homebrew_rules", "media", "characters", "character_stats", "attacks", "features", "spells", "resources", "inventory",
-  "conditions", "player_notes", "character_shares", "campaign_entries", "quests", "npcs", "gm_secrets", "change_requests", "audit_log"];
+  "conditions", "player_notes", "character_shares", "campaign_entries", "quests", "npcs", "gm_secrets", "change_requests", "audit_log", "comics", "comic_panels"];
 
 describe("чтение", () => {
   test("RLS включена на каждой таблице, и список в тесте полный", async () => {
@@ -87,6 +87,18 @@ describe("чтение", () => {
     assert.deepEqual([await seen(agnia, thing), await seen(agnia, art), await seen(agnia, common)], [1, 1, 1]);
     assert.deepEqual([await seen(MIRA, thing), await seen(MIRA, art), await seen(MIRA, common)], [0, 0, 1]);
     assert.equal(await seen(STRANGER, common), 0);
+  });
+
+  test("комикс видит только тот, кому он открыт, ненарисованные кадры видит только Мастер", async () => {
+    const [m] = await as(GM, "insert into portal.media (title, mime, bytes) values ('кадр', 'image/webp', '\\x00') returning id");
+    const [c] = await as(GM, "insert into portal.comics (title) values ('Приквел') returning id");
+    await as(GM, "insert into portal.comic_panels (comic_id, sort, sketch, media_id) values ($1, 0, '', $2), ($1, 1, 'тайный набросок', null)", [c.id, m.id]);
+    const sees = async (u: string) => [(await as(u, "select id from portal.comics where id = $1", [c.id])).length, (await as(u, "select id from portal.comic_panels where comic_id = $1", [c.id])).length, (await as(u, "select id from portal.media where id = $1", [m.id])).length];
+    assert.deepEqual([await sees(GM), await sees(MIRA), await sees(OKTAV)], [[1, 2, 1], [0, 0, 0], [0, 0, 0]]);
+    await as(GM, "update portal.comics set visibility = 'character', character_id = $2 where id = $1", [c.id, id.mira]);
+    assert.deepEqual([await sees(MIRA), await sees(OKTAV)], [[1, 1, 1], [0, 0, 0]]);
+    assert.equal((await as(MIRA, "update portal.comic_panels set body = 'взлом' where comic_id = $1 returning id", [c.id])).length, 0);
+    await as(GM, "delete from portal.comics where id = $1", [c.id]);
   });
 
   test("личное домашнее правило видит только владелец и только когда оно включено", async () => {

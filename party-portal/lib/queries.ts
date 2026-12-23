@@ -54,7 +54,7 @@ export async function history(t: Tx, characterId: string | null, limit = 40): Pr
        and ($1::uuid is null or l.character_id = $1::uuid)
      order by l.batch desc, l.id`, [characterId]);
   const names = new Map<string, string>();
-  for (const [table, col] of [["resources", "name"], ["inventory", "name"], ["attacks", "name"], ["features", "name"], ["spells", "name"], ["quests", "title"], ["npcs", "name"], ["campaign_entries", "title"]])
+  for (const [table, col] of [["resources", "name"], ["inventory", "name"], ["attacks", "name"], ["features", "name"], ["spells", "name"], ["quests", "title"], ["npcs", "name"], ["campaign_entries", "title"], ["comics", "title"], ["comic_panels", "sort::text"]])
     for (const r of await t.q(`select id::text as id, ${col} as n from portal.${table}`)) names.set(`${table}:${r.id}`, r.n);
   const out = new Map<string, Change>();
   for (const r of rows) {

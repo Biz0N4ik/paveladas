@@ -44,13 +44,14 @@ export function FieldInput({ f, value, heroes = [] }: { f: Field; value?: any; h
   );
 }
 
-export function RowForm({ entity, row, heroId, heroes, onDone }: { entity: Entity; row?: Record<string, any>; heroId?: string; heroes?: HeroOption[]; onDone?: () => void }) {
+export function RowForm({ entity, row, heroId, parent, heroes, onDone }: { entity: Entity; parent?: string; row?: Record<string, any>; heroId?: string; heroes?: HeroOption[]; onDone?: () => void }) {
   const def = ENTITIES[entity];
   return (
     <ActionForm action={saveRow} submit={row ? "Сохранить" : "Добавить"} onDone={onDone} secondary={row && <DeleteRow entity={entity} id={row.id} />}>
       <input type="hidden" name="entity" value={entity} />
       {row && <input type="hidden" name="row_id" value={row.id} />}
       {heroId && <input type="hidden" name="hero_id" value={heroId} />}
+      {parent && <input type="hidden" name="comic_id" value={parent} />}
       <div className="grid-form">{def.fields.map((f) => <FieldInput key={f.key} f={f} value={row ? row[f.key] ?? null : undefined} heroes={heroes} />)}</div>
       {row?.media_id && <label className="check"><input type="checkbox" name="remove_image" />Убрать картинку</label>}
     </ActionForm>
@@ -68,14 +69,14 @@ function DeleteRow({ entity, id }: { entity: Entity; id: string }) {
 }
 
 /** Раскрывающаяся форма: «Добавить …» или «Изменить». */
-export function Editor({ entity, row, heroId, heroes, label }: { entity: Entity; row?: Record<string, any>; heroId?: string; heroes?: HeroOption[]; label?: string }) {
+export function Editor({ entity, row, heroId, parent, heroes, label }: { entity: Entity; /** Комикс, к которому добавляем кадр. */ parent?: string; row?: Record<string, any>; heroId?: string; heroes?: HeroOption[]; label?: string }) {
   const [open, setOpen] = useState(false);
   const [n, setN] = useState(0);
   const text = label ?? (row ? "Изменить" : `Добавить ${ENTITIES[entity].one}`);
   return (
     <div className={row ? "editor" : "editor editor-add"}>
       <button type="button" className={row ? "link" : "btn"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Закрыть" : text}</button>
-      {open && <RowForm key={n} entity={entity} row={row} heroId={heroId} heroes={heroes} onDone={() => { setN(n + 1); setOpen(false); }} />}
+      {open && <RowForm key={n} entity={entity} row={row} heroId={heroId} parent={parent} heroes={heroes} onDone={() => { setN(n + 1); setOpen(false); }} />}
     </div>
   );
 }

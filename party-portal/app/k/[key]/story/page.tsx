@@ -1,4 +1,4 @@
-import Link, { Media } from "@/components/link";
+import Link, { A, Media } from "@/components/link";
 import { setShown } from "@/app/actions";
 import { ActButton, Editor } from "@/components/forms";
 import { day, Markdown, Portrait, VisTag } from "@/components/ui";
@@ -14,7 +14,7 @@ export default async function Story({ searchParams }: { searchParams: Promise<{ 
   const wanted = (await searchParams).tab ?? "journal", tab = Object.hasOwn(TABS, wanted) ? wanted : "journal";
   const { last, next, rows, heroes } = await query(async (t) => ({
     last: await lastSession(t), next: await nextGame(t),
-    rows: tab === "comic" ? [] : tab === "quests" ? await t.q("select * from portal.quests order by array_position(array['active','paused','done','failed'], status), created_at desc")
+    rows: tab === "comic" ? await t.q("select c.*, (select p.media_id from portal.comic_panels p where p.comic_id = c.id and p.media_id is not null order by p.sort limit 1) as media_id from portal.comics c order by created_at desc") : tab === "quests" ? await t.q("select * from portal.quests order by array_position(array['active','paused','done','failed'], status), created_at desc")
       : tab === "npcs" ? await t.q("select * from portal.npcs order by name")
       : await t.q(`select *, happened_on::text as happened_on from portal.campaign_entries where ${tab === "journal" ? "kind in ('session', 'event')" : "kind in ('clue', 'place')"} order by session_no desc nulls first, created_at desc`),
     heroes: await t.q<{ id: string; name: string }>("select id, name from portal.characters order by sort"),
@@ -28,7 +28,11 @@ export default async function Story({ searchParams }: { searchParams: Promise<{ 
     {tab === "journal" && next && <p className="under">Ближайшая игра: {day(new Date(next))}</p>}
     {tab === "journal" && last && <section className="last"><h2>В прошлый раз</h2><p className="last-text">{last.summary || last.title}</p><p>{last.session_no !== null && `Сессия ${last.session_no}: `}«{last.title}»</p></section>}
     <nav className="tabs tabs-dark" aria-label="Разделы хроники">{Object.entries(TABS).map(([k, l]) => <Link key={k} href={k === "journal" ? "/story" : `/story?tab=${k}`} aria-current={k === tab ? "page" : undefined}>{l}</Link>)}</nav>
-    {tab === "comic" ? <section className="sheet soon"><h2>Комикс в разработке</h2><p>Здесь появится комикс о приключениях партии.</p></section> : <section className="sheet">
+    {tab === "comic" ? <>
+      {rows.length ? <ul className="shelf">{rows.map((r) => <li key={r.id}><Link href={`/story/comic/${r.id}`}>{r.media_id && <Media id={r.media_id} alt="" />}<span>{r.subtitle && <small>{r.subtitle}</small>}<strong>{r.title}</strong></span></Link>{vis(r)}</li>)}</ul>
+        : <section className="sheet soon"><h2>Комикс в разработке</h2><p>Здесь появится комикс о приключениях партии.</p></section>}
+      {gm && <section className="sheet"><Editor entity="comics" heroes={heroes} /></section>}
+    </> : <section className="sheet">
       {gm && <Editor entity={tab === "quests" ? "quests" : tab === "npcs" ? "npcs" : "campaign_entries"} heroes={heroes} />}
       {!rows.length && <p className="empty">{gm ? "Пока пусто. Добавьте первую запись: по умолчанию её видите только вы." : "Мастер ещё ничего сюда не добавил."}</p>}
       {(tab === "journal" || tab === "world") && <ol className="tale">{rows.map((r) => <li key={r.id}>
@@ -37,7 +41,7 @@ export default async function Story({ searchParams }: { searchParams: Promise<{ 
           {r.media_id && <Media className="scene" id={r.media_id} alt="" loading="lazy" />}
           {r.summary && r.id !== last?.id && <p className="lead">{r.summary}</p>}{r.body && <Markdown text={r.body} />}{tools("campaign_entries", r)}</div></li>)}</ol>}
       {tab === "quests" && Object.keys(STATUS).filter((k) => rows.some((r) => r.status === k)).map((k) => <div key={k} className={`block quests-${k}`}><h2>{STATUS[k]}</h2><ul className="plain">{rows.filter((r) => r.status === k).map((r) => <li key={r.id}><strong>{r.title}</strong> {vis(r)}{r.body && <Markdown text={r.body} />}{tools("quests", r)}</li>)}</ul></div>)}
-      {tab === "npcs" && <ul className="roster">{rows.map((r) => <li key={r.id}><Portrait media={r.media_id} name={r.name} /><div><strong>{r.name}</strong> {vis(r)}<p className="soft">{[r.role, r.place].filter(Boolean).join(", ")}</p>{r.body && <Markdown text={r.body} />}{tools("npcs", r)}</div></li>)}</ul>}
+      {tab === "npcs" && <ul className="roster">{rows.map((r) => <li key={r.id}>{r.media_id ? <A className="portrait-link" href={`/media/${r.media_id}`} target="_blank" rel="noreferrer" title="Открыть портрет"><Portrait media={r.media_id} name={r.name} /></A> : <Portrait media={null} name={r.name} />}<div><strong>{r.name}</strong> {vis(r)}<p className="soft">{[r.role, r.place].filter(Boolean).join(", ")}</p>{r.body && <Markdown text={r.body} />}{tools("npcs", r)}</div></li>)}</ul>}
     </section>}
   </>;
 }
