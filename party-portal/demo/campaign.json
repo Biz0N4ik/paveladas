@@ -1,0 +1,73 @@
+{
+  "campaign": { "title": "Маяк на Кривой отмели", "subtitle": "Вымышленная партия для примера", "progression": "milestone" },
+  "characters": [
+    {
+      "slug": "mira", "name": "Мира Лозняк", "species": "Человек", "classKey": "ranger", "level": 3, "background": "Чужеземка", "age": "24",
+      "appearance": "Высокая, обветренное лицо, русая коса, выцветший зелёный плащ с заплатой из парусины.",
+      "backstory": "Водила лодки через плавни, пока одна из них не вернулась пустой.",
+      "goals": "Узнать, кто зажёг маяк в ночь, когда пропал её брат.",
+      "addClassRules": true,
+      "stats": { "str": 12, "dex": 16, "con": 14, "int": 10, "wis": 14, "cha": 8, "ac": 15, "hp_max": 28, "hp_current": 17, "speed": 30, "gp": 34, "sp": 12, "cp": 5,
+        "languages": "Общий, эльфийский", "proficiencies": "Лёгкие и средние доспехи, щиты; простое и воинское оружие",
+        "skills": { "perception": "prof", "stealth": "prof", "survival": "prof", "athletics": "prof", "nature": "prof" } },
+      "attacks": [
+        { "name": "Длинный лук", "to_hit": "+7", "damage": "1к8+3 колющий", "notes": "150/600 футов" },
+        { "name": "Короткий меч", "to_hit": "+5", "damage": "1к6+3 колющий", "notes": "Лёгкое, фехтовальное" }
+      ],
+      "spells": [
+        { "name": "Метка охотника", "level": 1, "body": "Концентрация, до 1 часа. +1к6 урона по отмеченной цели." },
+        { "name": "Лечение ран", "level": 1, "body": "Касание. 1к8+2 хита." },
+        { "name": "Чудо-ягоды", "level": 1, "body": "10 ягод, каждая восстанавливает 1 хит.", "confirmed": false }
+      ],
+      "inventory": [
+        { "name": "Длинный лук", "equipped": true, "weight": 2 }, { "name": "Проклёпанная кожа", "equipped": true, "weight": 13 },
+        { "name": "Стрелы", "qty": 17, "consumable": true, "weight": 0.05 }, { "name": "Зелье лечения", "qty": 2, "consumable": true, "weight": 0.5, "body": "2к4+2 хита" },
+        { "name": "Рацион", "qty": 6, "consumable": true, "weight": 2 }, { "name": "Обломок фонарного стекла", "body": "Найден в лодке брата. Тёплый на ощупь." }
+      ],
+      "shares": ["name", "portrait", "class", "level", "health"]
+    },
+    {
+      "slug": "oktav", "name": "Октав Перекрёсток", "species": "Легконогий полурослик", "classKey": "rogue", "level": 3, "background": "Преступник",
+      "goals": "Вернуть долг, о котором партии лучше не знать.", "addClassRules": true,
+      "stats": { "str": 8, "dex": 17, "con": 13, "int": 13, "wis": 12, "cha": 14, "ac": 14, "hp_max": 21, "speed": 25, "gp": 71,
+        "skills": { "stealth": "expert", "sleight": "expert", "deception": "prof", "acrobatics": "prof", "perception": "prof", "investigation": "prof" } },
+      "attacks": [{ "name": "Короткий меч", "to_hit": "+5", "damage": "1к6+3 колющий" }, { "name": "Кинжал", "to_hit": "+5", "damage": "1к4+3 колющий", "notes": "Метательный 20/60" }],
+      "inventory": [{ "name": "Короткий меч", "equipped": true, "weight": 2 }, { "name": "Воровские инструменты", "weight": 1 }],
+      "shares": ["name", "class", "level", "health"]
+    },
+    {
+      "slug": "agnia", "name": "Сестра Агния", "species": "Человек", "classKey": "cleric", "subclass": "Домен Жизни", "level": 3, "background": "Прислужница", "addClassRules": true,
+      "stats": { "str": 14, "dex": 10, "con": 14, "int": 10, "wis": 16, "cha": 12, "ac": 18, "hp_max": 24, "speed": 30, "gp": 15,
+        "skills": { "medicine": "prof", "religion": "prof", "insight": "prof", "persuasion": "prof" } },
+      "attacks": [{ "name": "Булава", "to_hit": "+4", "damage": "1к6+2 дробящий" }],
+      "spells": [{ "name": "Священное пламя", "level": 0 }, { "name": "Лечащее слово", "level": 1, "body": "Бонусное действие, 60 футов. 1к4+3 хита." }],
+      "shares": ["name", "class", "level"]
+    }
+  ],
+  "stash": [
+    { "name": "Судовой журнал «Чайки»", "body": "Последняя запись обрывается на полуслове." },
+    { "name": "Серебряные подсвечники", "qty": 2, "body": "Около 25 зм за пару" }
+  ],
+  "entries": [
+    { "kind": "session", "session_no": 1, "title": "Свет, которого не должно быть", "visibility": "party",
+      "summary": "Партия прибыла в Кривую отмель и увидела, что заброшенный маяк горит.",
+      "body": "Паромщик наотрез отказался подходить к берегу после заката. На пристани героев встретила староста Ильма.\n\n- Маяк не зажигали **одиннадцать лет**.\n- За месяц пропали три лодки." },
+    { "kind": "session", "session_no": 2, "title": "Пустая лодка", "visibility": "party",
+      "summary": "В плавнях нашлась «Чайка» без экипажа. Мира узнала фонарь брата. В трюме ждали утопленники, и Мира едва ушла живой. Партия вернулась в деревню с судовым журналом.",
+      "body": "### Что решили\nУтром идти к маяку по отливу. На дорогу есть **четыре часа**.\n\n### Что осталось неясным\n- Кто вырвал последнюю страницу журнала?\n- Почему Октав узнал печать на ящиках?" },
+    { "kind": "clue", "title": "Печать с тремя волнами", "visibility": "party", "body": "Такая же стоит на ящиках в трюме и на письме старосты." },
+    { "kind": "place", "title": "Кривая отмель", "visibility": "party", "body": "Рыбацкая деревня в сорок дворов. Трактир «Сухая сеть»." },
+    { "kind": "event", "title": "Кто на самом деле зажёг маяк", "visibility": "gm", "body": "Мастерская запись: игроки её не видят." }
+  ],
+  "quests": [
+    { "title": "Добраться до маяка", "body": "По отливу, до полудня.", "visibility": "party" },
+    { "title": "Найти экипаж «Чайки»", "body": "Пятеро, среди них брат Миры.", "visibility": "party" },
+    { "title": "Уговорить паромщика", "status": "done", "visibility": "party" },
+    { "title": "Старый долг", "body": "Человек с печатью ждёт ответа до новолуния.", "visibility": "character:oktav" }
+  ],
+  "npcs": [
+    { "name": "Ильма", "role": "Староста", "place": "Кривая отмель", "body": "Говорит мало, про маяк — ещё меньше.", "visibility": "party" },
+    { "name": "Дед Прохор", "role": "Паромщик", "place": "Пристань", "body": "Боится темноты над водой.", "visibility": "party" }
+  ],
+  "secrets": [{ "title": "Что в подвале маяка", "body": "Пример мастерского секрета. Он хранится в отдельной таблице и не попадает игрокам." }]
+}

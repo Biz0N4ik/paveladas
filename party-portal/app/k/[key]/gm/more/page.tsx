@@ -1,0 +1,6 @@
+import Link, { A } from "@/components/link";
+const LINKS = [["/party", "Партия", "Что видят игроки, и общая добыча"], ["/gm/people", "Доступ", "Личные ссылки игроков и что они видят"], ["/gm/history", "История изменений", "Кто, что и когда поменял, откат ошибок"], ["/gm/settings", "Настройки кампании", "Дата игры, повышение уровней, домашние правила"]];
+export default function More() {
+  return <><h1 className="page-title">Ещё</h1><section className="sheet"><ul className="menu">{LINKS.map(([href, l, d]) => <li key={href}><Link href={href}><strong>{l}</strong><span className="soft">{d}</span></Link></li>)}
+    <li><A href="/gm-export" download><strong>Скачать резервную копию</strong><span className="soft">Вся кампания с тайнами в одном файле. Храните его у себя</span></A></li></ul></section></>;
+}

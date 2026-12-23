@@ -1,0 +1,11 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Секреты и данные партии: никогда не попадают в git
+.env
+.env.*
+!.env.example
+/private/
+/.data/
