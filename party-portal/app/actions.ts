@@ -174,6 +174,13 @@ export async function saveHero(_: State, form: FormData) {
   });
 }
 
+/** Что уже есть на листе: заклинания и умения, чтобы не предлагать их второй раз. */
+async function heroNames(t: Tx, id: string) {
+  const spells = (await t.q<{ name: string }>("select name from portal.spells where character_id = $1", [id])).map((x) => x.name);
+  const features = (await t.q<{ name: string }>("select name from portal.features where character_id = $1", [id])).map((x) => x.name);
+  return { spells, features };
+}
+
 /** Выбор с формы повышения: подкласс, варианты умений, заклинания. */
 function picksFrom(form: FormData, up: LevelUp): Picks {
   const options: Record<string, string> = {};
@@ -189,11 +196,13 @@ export async function applyLevelUp(_: State, form: FormData): Promise<State> {
     if (c.level !== Number(str(form, "from"))) throw new UserError("Уровень уже изменился: обновите страницу");
     if (c.level >= 20) throw new UserError("Это максимальный уровень");
     const subclass = str(form, "subclass") || null;
-    const up = proposeLevelUp({ ...c, subclass: subclass ?? c.subclass } as any);
+    const up = proposeLevelUp({ ...c, subclass: subclass ?? c.subclass, ...(await heroNames(t, c.id)) } as any);
     if (up.subclassChoice && !subclass) throw new UserError("Выберите подкласс");
     const picks = picksFrom(form, up);
     const bad = checkPicks(up, picks);
     if (bad) throw new UserError(bad);
+    if (up.options.some((_, i) => !picks.options?.[String(i)])) throw new UserError("Выберите вариант в каждом умении");
+    if (up.learn && up.learn.names.length && (picks.learn?.length ?? 0) !== up.learn.count) throw new UserError(`Выберите заклинаний: ${up.learn.count}`);
     if (up.infusions && (picks.infusions?.length ?? 0) !== up.infusions.count) throw new UserError(`Выберите инфузий: ${up.infusions.count}`);
     if (picks.learn?.length) {
       const have = (await t.q<{ name: string }>("select name from portal.spells where character_id = $1", [c.id])).map((x) => x.name);
@@ -259,7 +268,7 @@ export async function requestLevelUp(_: State, form: FormData): Promise<State> {
   return run(async (t) => {
     const [c] = await t.q("select c.*, s.con, s.hit_die from portal.characters c join portal.character_stats s on s.character_id = c.id where c.id = $1::uuid", [id]);
     if (!c) throw new UserError("Персонаж не найден");
-    const up = proposeLevelUp({ ...c, subclass: payload.subclass ?? c.subclass } as any);
+    const up = proposeLevelUp({ ...c, subclass: payload.subclass ?? c.subclass, ...(await heroNames(t, c.id)) } as any);
     for (const [i] of up.options.entries()) { const v = str(form, `option_${i}`); if (v !== "") payload.options[String(i)] = v; }
     Object.assign(picks, { subclass: payload.subclass ?? undefined, options: payload.options, learn: payload.learn, infusions: payload.infusions });
     const bad = checkPicks(up, picks);
@@ -280,6 +289,9 @@ export async function requestLevelUp(_: State, form: FormData): Promise<State> {
 export async function resolveRequest(_: State, form: FormData) {
   const approve = str(form, "decision") === "approve";
   return asGm(async (t) => {
+    const [kind] = await t.q<{ kind: string }>("select kind from portal.change_requests where id = $1", [str(form, "id")]);
+    // Повышение уровня подтверждается только на его странице: там пересчитываются и выбор, и лист.
+    if (approve && kind?.kind === "level_up") throw new UserError("Повышение уровня подтверждается на странице повышения");
     const [r] = await t.q(
       "update portal.change_requests set status = $2, gm_comment = $3, resolved_by = portal.uid(), resolved_at = now() where id = $1 and status = 'pending' returning *",
       [str(form, "id"), approve ? "approved" : "rejected", str(form, "comment")]);

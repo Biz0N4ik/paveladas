@@ -59,3 +59,36 @@ test("не изобретатель: инфузий нет", () => {
   const up = proposeLevelUp({ ...artificer, class_key: "monk" } as never);
   assert.equal(up.infusions, null);
 });
+
+test("уже известное заклинание не предлагается к изучению", () => {
+  const u = proposeLevelUp({ ...hero, level: 1, class_key: "ranger", spells: ["Тревога"] } as never);
+  assert.ok(u.learn);
+  assert.ok(!u.learn!.names.includes("Тревога"));
+  assert.ok(u.learn!.names.includes("Опутывание"));
+  assert.equal(u.learn!.count, 2);
+  assert.match(checkPicks(u, { learn: ["Тревога"] }) ?? "", /нет в списке/);
+});
+
+test("если все заклинания круга уже известны, блок выбора пропадает", () => {
+  const all = proposeLevelUp({ ...hero, level: 1, class_key: "ranger" } as never).learn!.names;
+  const u = proposeLevelUp({ ...hero, level: 1, class_key: "ranger", spells: all } as never);
+  assert.equal(u.learn, null);
+});
+
+test("выбранный боевой стиль не предлагается второй раз", () => {
+  const u = proposeLevelUp({ ...hero, level: 1, class_key: "ranger", features: ["Боевой стиль: Стрельба (Archery)"] } as never);
+  assert.equal(u.options.length, 0);
+});
+
+test("умение, которое уже есть на листе, не добавляется снова", () => {
+  const u = proposeLevelUp({ ...hero, level: 1, class_key: "monk", features: ["Ки (Ki)"] } as never);
+  assert.ok(!u.features.some((f) => f.name === "Ки (Ki)"));
+  assert.ok(u.features.length > 0);
+});
+
+test("известная инфузия не предлагается, число выбора уменьшается", () => {
+  const u = proposeLevelUp({ ...artificer, features: ["Инфузия: Улучшенная защита (Enhanced Defense)"] } as never);
+  assert.ok(u.infusions);
+  assert.ok(!u.infusions!.names.includes("Улучшенная защита (Enhanced Defense)"));
+  assert.equal(u.infusions!.count, 4);
+});

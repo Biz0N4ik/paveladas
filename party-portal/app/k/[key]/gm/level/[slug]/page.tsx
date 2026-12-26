@@ -22,7 +22,7 @@ export default async function Level({ params, searchParams }: { params: Promise<
   if (c.level >= 20) return <section className="sheet"><h1>{c.name} уже на 20-м уровне</h1></section>;
   const pre = parsePre(asked?.picks);
   const sub = subParam ?? (asked ? pre.subclass ?? "" : "");
-  const up = proposeLevelUp({ ...c, subclass: sub || c.subclass, con: s.con, hit_die: s.hit_die });
+  const up = proposeLevelUp({ ...c, subclass: sub || c.subclass, con: s.con, hit_die: s.hit_die, spells: h.spells.map((x) => x.name), features: h.features.map((x) => x.name) });
   const asi = up.asi || !up.known;
   return <>
     <h1 className="page-title">{c.name}: уровень {up.from} → {up.to}</h1>

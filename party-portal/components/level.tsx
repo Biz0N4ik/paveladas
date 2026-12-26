@@ -1,6 +1,6 @@
 import type { LevelUp } from "@/lib/rules";
 import { signed } from "@/lib/rules";
-import { INFUSIONS, spellDef } from "@/lib/compendium";
+import { infusionDef, spellDef } from "@/lib/compendium";
 import type { FullHero } from "@/lib/queries";
 
 export type Pre = { subclass?: string | null; options?: Record<string, string>; learn?: string[]; infusions?: string[]; asi?: Record<string, number> };
@@ -48,10 +48,10 @@ export function PickFields({ up, pre }: { up: LevelUp; pre: Pre }) {
     {up.infusions && <fieldset className="pick-set">
       <legend>Инфузии: выберите {up.infusions.count}</legend>
       <p className="soft">Инфузия — магический эффект для предмета, который вы делаете. Одновременно действуют не больше двух.</p>
-      {INFUSIONS.map((d) => <label key={d.name} className="check check-col">
-        <input type="checkbox" name="infusion" value={d.name} defaultChecked={pre.infusions?.includes(d.name)} />
-        <span><strong>{d.name}</strong><small className="soft"> {d.body}</small></span>
-      </label>)}
+      {up.infusions.names.map((n) => { const d = infusionDef(n); return d && <label key={n} className="check check-col">
+        <input type="checkbox" name="infusion" value={n} defaultChecked={pre.infusions?.includes(n)} />
+        <span><strong>{n}</strong><small className="soft"> {d.body}</small></span>
+      </label>; })}
     </fieldset>}
     {up.learn && <fieldset className="pick-set">
       <legend>Новые заклинания: выберите до {up.learn.count}</legend>

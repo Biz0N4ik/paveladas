@@ -250,9 +250,27 @@ export type LevelUp = {
 
 export function proposeLevelUp(c: {
   level: number; class_key: string | null; subclass: string | null; species: string | null; con: number | null; hit_die: number | null;
+  /** Что уже есть в листе: такое на выбор и в добавление не предлагается. */
+  spells?: string[]; features?: string[];
 }): LevelUp {
   const to = c.level + 1;
   const s = step(c.class_key, c.subclass, to);
+  const have = new Set(c.features ?? []);
+  const haveSpells = new Set(c.spells ?? []);
+  // Заклинания и инфузии, которые уже есть, не предлагаем; если предлагать стало нечего, блок пропадает.
+  let learn = s?.learn ?? null;
+  if (learn && learn.names.length) {
+    const names = learn.names.filter((n) => !haveSpells.has(n));
+    learn = names.length ? { ...learn, names, count: Math.min(learn.count, names.length) } : null;
+  }
+  let infusions = s?.infusions ?? null;
+  if (infusions) {
+    const names = infusions.names.filter((n) => !have.has(`Инфузия: ${n}`));
+    infusions = names.length ? { count: Math.min(infusions.count, names.length), names } : null;
+  }
+  // Умение, которое уже есть на листе, второй раз не добавляем. Группа выбора (например, боевой стиль) пропадает, если вариант уже взят.
+  const features = (s?.features ?? []).filter((f) => !have.has(f.name));
+  const options = (s?.options ?? []).filter((g) => ![...have].some((n) => n.startsWith(`${g.label}: `)));
   const tough = /холмов\S* дварф|дварф\S*.*холм/i.test(c.species ?? "") ? 1 : 0; // «Дварфская выдержка»
   const con = c.con === null ? null : mod(c.con);
   const avg = c.hit_die ? c.hit_die / 2 + 1 : null;
@@ -265,15 +283,15 @@ export function proposeLevelUp(c: {
       ? "Не указаны Телосложение или кость хитов: впишите прирост сами"
       : `Среднее к${c.hit_die} (${avg}) ${signed(con!)} Тел${tough ? " +1 холмовой дварф" : ""}`,
     prof: profBonus(to),
-    features: s?.features ?? [],
+    features,
     pools: [
       ...(s?.pools ?? []).map((p) => ({ ...p, slotLevel: null })),
       ...(s?.slots ?? []).map((max, i) => ({ name: slotName(i + 1), max, recharge: "long" as const, slotLevel: i + 1 })),
     ],
     choices: s?.choices ?? [],
-    options: s?.options ?? [],
-    learn: s?.learn ?? null,
-    infusions: s?.infusions ?? null,
+    options,
+    learn,
+    infusions,
     asi: ASI_LEVELS.includes(to),
     subclassChoice: needsSub ? SUBCLASSES[c.class_key!].map((x) => x.name) : null,
     known: s !== null,
