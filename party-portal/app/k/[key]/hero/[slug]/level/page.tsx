@@ -37,6 +37,7 @@ export default async function PlayerLevel({ params, searchParams }: { params: Pr
         <input type="hidden" name="id" value={c.id} />
         {up.subclassChoice && <input type="hidden" name="subclass" value={sub} />}
         <PickFields up={up} pre={{}} />
+        {up.choices.length > 0 && <fieldset><legend>Нужно выбрать</legend><p className="soft">Опишите свой выбор. Мастер подтвердит повышение одной кнопкой.</p>{up.choices.map((x, i) => <label key={x} className="field field-wide"><span>{x}</span><input name={`choice_${i}`} maxLength={500} required /></label>)}</fieldset>}
         {asi && <fieldset><legend>Новые характеристики</legend><p className="soft">Заполните только те, что выросли. Если вырос модификатор Телосложения, Мастер добавит к хитам ещё по 1 за каждый уровень.</p>
           <div className="grid-form grid-tight">{ABILITY_KEYS.map((k) => <label key={k} className="field"><span>{ABILITIES[k][0]}</span><input name={`new_${k}`} inputMode="numeric" placeholder={String(s[k] ?? "—")} /></label>)}</div></fieldset>}
         <label className="field field-wide"><span>Комментарий Мастеру (необязательно)</span><textarea name="message" rows={2} maxLength={2000} /></label>

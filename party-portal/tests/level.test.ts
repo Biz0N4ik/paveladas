@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkPicks, featureBody, proposeLevelUp } from "../lib/rules";
+import { checkPicks, featureBody, pickErrors, proposeLevelUp } from "../lib/rules";
 import { spellBody, spellDef } from "../lib/compendium";
 
 const hero = { species: "человек", con: 14, hit_die: 8, subclass: null as string | null };
@@ -91,4 +91,13 @@ test("известная инфузия не предлагается, числ�
   assert.ok(u.infusions);
   assert.ok(!u.infusions!.names.includes("Улучшенная защита (Enhanced Defense)"));
   assert.equal(u.infusions!.count, 4);
+});
+
+test("полная проверка выбора: подкласс, варианты, заклинания, инфузии", () => {
+  const ranger = proposeLevelUp({ ...hero, level: 1, class_key: "ranger" } as never);
+  assert.equal(pickErrors(ranger, { learn: ["Тревога", "Опутывание"], options: { "0": "0" } }, null), null);
+  assert.equal(pickErrors(ranger, { learn: ["Тревога", "Опутывание"] }, null), "Выберите вариант в каждом умении");
+  assert.equal(pickErrors(ranger, { learn: ["Тревога"], options: { "0": "0" } }, null), "Выберите заклинаний: 2");
+  const art = proposeLevelUp({ ...artificer } as never);
+  assert.equal(pickErrors(art, { infusions: ["Слуга-гомункул (Homunculus Servant)"] }, null), "Выберите инфузий: 4");
 });

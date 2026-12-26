@@ -321,6 +321,17 @@ export function checkPicks(up: LevelUp, p: Picks): string | null {
   return null;
 }
 
+/** Полная проверка выбора для повышения: подкласс, варианты, заклинания, инфузии. Текст ошибки или null. */
+export function pickErrors(up: LevelUp, p: Picks, subclass: string | null): string | null {
+  if (up.subclassChoice && !subclass) return "Выберите подкласс";
+  const bad = checkPicks(up, { ...p, subclass: subclass ?? undefined });
+  if (bad) return bad;
+  if (up.options.some((_, i) => !p.options?.[String(i)])) return "Выберите вариант в каждом умении";
+  if (up.learn && up.learn.names.length && (p.learn?.length ?? 0) !== up.learn.count) return `Выберите заклинаний: ${up.learn.count}`;
+  if (up.infusions && (p.infusions?.length ?? 0) !== up.infusions.count) return `Выберите инфузий: ${up.infusions.count}`;
+  return null;
+}
+
 /** Текст умения из справочника: по точному названию или по названию варианта («Добыча охотника: …»). */
 export function featureBody(name: string): string {
   const all: Feat[] = [];

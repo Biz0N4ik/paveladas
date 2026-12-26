@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getDb, type Tx } from "@/lib/db";
 import { ENTITIES, HERO_FIELDS, REQUEST_FIELDS, SHARE_FIELDS, STAT_FIELDS, type Entity } from "@/lib/entities";
 import { humanError, parseFields, parseImage, UserError } from "@/lib/parse";
-import { ABILITY_KEYS, checkPicks, proposeLevelUp, SKILL_KEYS, type LevelUp, type Picks } from "@/lib/rules";
+import { ABILITY_KEYS, pickErrors, proposeLevelUp, SKILL_KEYS, type LevelUp, type Picks } from "@/lib/rules";
 import { infusionDef, spellDef } from "@/lib/compendium";
 import { FOE_PRESETS } from "@/lib/foes";
 import { newKey } from "@/lib/keys";
@@ -181,123 +181,181 @@ async function heroNames(t: Tx, id: string) {
   return { spells, features };
 }
 
-/** Выбор с формы повышения: подкласс, варианты умений, заклинания. */
+/** Герой для повышения, строка заблокирована до конца действия. */
+async function levelHero(t: Tx, where: string, params: unknown[]) {
+  const [c] = await t.q(`select c.*, s.con, s.hit_die, s.hp_max, s.hp_current from portal.characters c join portal.character_stats s on s.character_id = c.id where ${where} for update of c`, params);
+  if (!c) throw new UserError("Персонаж не найден");
+  return c;
+}
+
+/** Характеристики из формы или заявки: только выросшие, от 1 до 30. */
+function cleanAsi(raw: Record<string, unknown>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of ABILITY_KEYS) {
+    const v = raw[k];
+    if (v === undefined || v === null || v === "") continue;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > 30) throw new UserError("Характеристика должна быть от 1 до 30");
+    out[k] = n;
+  }
+  return out;
+}
+
+async function spellDuplicates(t: Tx, id: string, learn: string[] = []) {
+  if (!learn.length) return;
+  const have = (await t.q<{ name: string }>("select name from portal.spells where character_id = $1", [id])).map((x) => x.name);
+  const dup = learn.find((n) => have.includes(n));
+  if (dup) throw new UserError(`«${dup}» уже есть в листе`);
+}
+
+/** Выбор с формы повышения (Мастер): подкласс, варианты, заклинания, инфузии. */
 function picksFrom(form: FormData, up: LevelUp): Picks {
   const options: Record<string, string> = {};
   up.options.forEach((_, i) => { const v = str(form, `option_${i}`); if (v !== "") options[String(i)] = v; });
   return { subclass: str(form, "subclass") || undefined, options, learn: form.getAll("learn").map(String).filter(Boolean), infusions: form.getAll("infusion").map(String).filter(Boolean) };
 }
 
+type LevelWrite = {
+  subclass: string | null; picks: Picks; hpGain: number | null; asi: Record<string, number>;
+  /** Индексы умений и ячеек, которые добавляем на лист. */
+  features: number[]; pools: number[];
+  /** Ответы на «Нужно выбрать» по индексу. */
+  choices: Record<string, string>; comment: string; requestId?: string;
+};
+
+/** Одна запись повышения: уровень, хиты, характеристики, умения, заклинания, инфузии, ячейки, закрытие заявки. */
+async function writeLevel(t: Tx, c: any, up: LevelUp, w: LevelWrite) {
+  await reason(t, `Повышение до ${up.to}-го уровня`);
+  const char: Record<string, unknown> = { level: up.to };
+  if (w.subclass) char.subclass = w.subclass.slice(0, 100);
+  await update(t, "characters", "id", c.id, char);
+
+  const stats: Record<string, unknown> = { prof_bonus: up.prof, ...w.asi };
+  if (c.hp_max !== null) {
+    if (w.hpGain === null || w.hpGain < 1) throw new UserError("Укажите прирост хитов: не меньше 1");
+    stats.hp_max = c.hp_max + w.hpGain;
+    stats.hp_current = c.hp_current + w.hpGain;
+  }
+  await update(t, "character_stats", "character_id", c.id, stats);
+
+  for (const i of w.features) {
+    const f = up.features[i];
+    if (f) await insert(t, "features", { character_id: c.id, name: f.name, body: f.body, level: up.to, origin: "class" });
+  }
+  for (const [i, g] of up.options.entries()) {
+    const v = w.picks.options?.[String(i)];
+    const opt = v === undefined ? undefined : g.options[Number(v)];
+    await insert(t, "features", { character_id: c.id, name: opt ? `${g.label}: ${opt.name}` : g.label, body: opt ? opt.body : "Выбор ещё не сделан", level: up.to, origin: "class", confirmed: !!opt, sort: 40 + i });
+  }
+  for (const n of w.picks.learn ?? []) {
+    const def = spellDef(n);
+    await insert(t, "spells", { character_id: c.id, name: n, level: up.learn!.level, body: def?.body ?? "", confirmed: true });
+  }
+  for (const n of w.picks.infusions ?? []) {
+    const def = infusionDef(n);
+    await insert(t, "features", { character_id: c.id, name: `Инфузия: ${n}`, body: def?.body ?? "", level: up.to, origin: "class", confirmed: true, sort: 45 });
+  }
+  for (const [i, choice] of up.choices.entries()) {
+    const picked = (w.choices[String(i)] ?? "").slice(0, 500);
+    await insert(t, "features", { character_id: c.id, name: choice, body: picked || "Выбор ещё не сделан", level: up.to, origin: "class", confirmed: !!picked, sort: 50 + i });
+  }
+  for (const i of w.pools) {
+    const p = up.pools[i];
+    if (!p) continue;
+    const [old] = await t.q("select id from portal.resources where character_id = $1 and (name = $2 or (kind = 'slot' and slot_level = $3::int))", [c.id, p.name, p.slotLevel]);
+    if (old) await update(t, "resources", "id", old.id, { max: p.max });
+    else await insert(t, "resources", { character_id: c.id, name: p.name, max: p.max, recharge: p.recharge, kind: p.slotLevel ? "slot" : "pool", slot_level: p.slotLevel });
+  }
+  await t.q("update portal.change_requests set status = 'approved', gm_comment = $2, resolved_by = portal.uid(), resolved_at = now() where character_id = $1 and kind = 'level_up' and status = 'pending' and ($3::uuid is null or id = $3::uuid)", [c.id, w.comment, w.requestId ?? null]);
+}
+
 export async function applyLevelUp(_: State, form: FormData): Promise<State> {
   const slug = str(form, "slug");
   const res = await asGm(async (t) => {
-    const [c] = await t.q("select c.*, s.con, s.hit_die, s.hp_max, s.hp_current from portal.characters c join portal.character_stats s on s.character_id = c.id where slug = $1 for update of c", [slug]);
-    if (!c) throw new UserError("Персонаж не найден");
+    const c = await levelHero(t, "c.slug = $1", [slug]);
     if (c.level !== Number(str(form, "from"))) throw new UserError("Уровень уже изменился: обновите страницу");
     if (c.level >= 20) throw new UserError("Это максимальный уровень");
     const subclass = str(form, "subclass") || null;
     const up = proposeLevelUp({ ...c, subclass: subclass ?? c.subclass, ...(await heroNames(t, c.id)) } as any);
-    if (up.subclassChoice && !subclass) throw new UserError("Выберите подкласс");
     const picks = picksFrom(form, up);
-    const bad = checkPicks(up, picks);
+    const bad = pickErrors(up, picks, subclass);
     if (bad) throw new UserError(bad);
-    if (up.options.some((_, i) => !picks.options?.[String(i)])) throw new UserError("Выберите вариант в каждом умении");
-    if (up.learn && up.learn.names.length && (picks.learn?.length ?? 0) !== up.learn.count) throw new UserError(`Выберите заклинаний: ${up.learn.count}`);
-    if (up.infusions && (picks.infusions?.length ?? 0) !== up.infusions.count) throw new UserError(`Выберите инфузий: ${up.infusions.count}`);
-    if (picks.learn?.length) {
-      const have = (await t.q<{ name: string }>("select name from portal.spells where character_id = $1", [c.id])).map((x) => x.name);
-      const dup = picks.learn.find((n) => have.includes(n));
-      if (dup) throw new UserError(`«${dup}» уже есть в листе`);
-    }
-    await reason(t, `Повышение до ${up.to}-го уровня`);
-    const char: Record<string, unknown> = { level: up.to };
-    if (subclass) char.subclass = subclass.slice(0, 100);
-    await update(t, "characters", "id", c.id, char);
-
-    const stats: Record<string, unknown> = { prof_bonus: up.prof };
+    await spellDuplicates(t, c.id, picks.learn);
     const gain = str(form, "hp_gain");
-    if (c.hp_max !== null) {
-      if (!/^\d{1,3}$/.test(gain) || Number(gain) < 1) throw new UserError("Укажите прирост хитов: не меньше 1");
-      stats.hp_max = c.hp_max + Number(gain);
-      stats.hp_current = c.hp_current + Number(gain);
-    }
-    for (const k of ABILITY_KEYS) if (str(form, `new_${k}`)) {
-      const n = Number(str(form, `new_${k}`));
-      if (!Number.isInteger(n) || n < 1 || n > 30) throw new UserError("Характеристика должна быть от 1 до 30");
-      stats[k] = n;
-    }
-    await update(t, "character_stats", "character_id", c.id, stats);
-
-    for (const [i, f] of up.features.entries()) if (form.get(`feature_${i}`) === "on")
-      await insert(t, "features", { character_id: c.id, name: f.name, body: f.body, level: up.to, origin: "class" });
-    for (const [i, g] of up.options.entries()) {
-      const v = picks.options?.[String(i)];
-      const opt = v === undefined ? undefined : g.options[Number(v)];
-      await insert(t, "features", { character_id: c.id, name: opt ? `${g.label}: ${opt.name}` : g.label, body: opt ? opt.body : "Выбор ещё не сделан", level: up.to, origin: "class", confirmed: !!opt, sort: 40 + i });
-    }
-    for (const n of picks.learn ?? []) {
-      const def = spellDef(n);
-      await insert(t, "spells", { character_id: c.id, name: n, level: up.learn!.level, body: def?.body ?? "", confirmed: true });
-    }
-    for (const n of picks.infusions ?? []) {
-      const def = infusionDef(n);
-      await insert(t, "features", { character_id: c.id, name: `Инфузия: ${n}`, body: def?.body ?? "", level: up.to, origin: "class", confirmed: true, sort: 45 });
-    }
-    for (const [i, choice] of up.choices.entries()) {
-      const picked = str(form, `choice_${i}`);
-      await insert(t, "features", { character_id: c.id, name: choice, body: picked || "Выбор ещё не сделан", level: up.to, origin: "class", confirmed: !!picked, sort: 50 + i });
-    }
-    for (const [i, p] of up.pools.entries()) if (form.get(`pool_${i}`) === "on") {
-      const [old] = await t.q("select id from portal.resources where character_id = $1 and (name = $2 or (kind = 'slot' and slot_level = $3::int))", [c.id, p.name, p.slotLevel]);
-      if (old) await update(t, "resources", "id", old.id, { max: p.max });
-      else await insert(t, "resources", { character_id: c.id, name: p.name, max: p.max, recharge: p.recharge, kind: p.slotLevel ? "slot" : "pool", slot_level: p.slotLevel });
-    }
-    await t.q("update portal.change_requests set status = 'approved', gm_comment = $2, resolved_by = portal.uid(), resolved_at = now() where character_id = $1 and kind = 'level_up' and status = 'pending'", [c.id, str(form, "comment")]);
+    await writeLevel(t, c, up, {
+      subclass, picks, hpGain: /^\d{1,3}$/.test(gain) ? Number(gain) : null,
+      asi: cleanAsi(Object.fromEntries(ABILITY_KEYS.map((k) => [k, str(form, `new_${k}`)]))),
+      features: up.features.map((_, i) => i).filter((i) => form.get(`feature_${i}`) === "on"),
+      pools: up.pools.map((_, i) => i).filter((i) => form.get(`pool_${i}`) === "on"),
+      choices: Object.fromEntries(up.choices.map((_, i) => [String(i), str(form, `choice_${i}`)])),
+      comment: str(form, "comment"),
+    });
   });
   if (res?.ok) redirect(`${await base()}/hero/${slug}`);
   return res;
 }
 
-/** Игрок отправляет выбор на повышение: Мастер проверит и подтвердит. Сам уровень не меняется. */
+/** Игрок отправляет выбор на повышение. Лист не меняется, пока Мастер не подтвердит. */
 export async function requestLevelUp(_: State, form: FormData): Promise<State> {
   const id = str(form, "id");
-  const picks: Picks = {};
-  const asi: Record<string, number> = {};
-  for (const k of ABILITY_KEYS) if (str(form, `new_${k}`)) asi[k] = Number(str(form, `new_${k}`));
-  const payload = { subclass: str(form, "subclass") || null, options: {} as Record<string, string>, learn: form.getAll("learn").map(String).filter(Boolean), infusions: form.getAll("infusion").map(String).filter(Boolean), asi };
   return run(async (t) => {
-    const [c] = await t.q("select c.*, s.con, s.hit_die from portal.characters c join portal.character_stats s on s.character_id = c.id where c.id = $1::uuid", [id]);
-    if (!c) throw new UserError("Персонаж не найден");
-    const up = proposeLevelUp({ ...c, subclass: payload.subclass ?? c.subclass, ...(await heroNames(t, c.id)) } as any);
-    for (const [i] of up.options.entries()) { const v = str(form, `option_${i}`); if (v !== "") payload.options[String(i)] = v; }
-    Object.assign(picks, { subclass: payload.subclass ?? undefined, options: payload.options, learn: payload.learn, infusions: payload.infusions });
-    const bad = checkPicks(up, picks);
+    const c = await levelHero(t, "c.id = $1::uuid", [id]);
+    if (c.level >= 20) throw new UserError("Это максимальный уровень");
+    const subclass = str(form, "subclass") || null;
+    const up = proposeLevelUp({ ...c, subclass: subclass ?? c.subclass, ...(await heroNames(t, c.id)) } as any);
+    const picks: Picks = { subclass: subclass ?? undefined, options: {}, learn: form.getAll("learn").map(String).filter(Boolean), infusions: form.getAll("infusion").map(String).filter(Boolean) };
+    up.options.forEach((_, i) => { const v = str(form, `option_${i}`); if (v !== "") picks.options![String(i)] = v; });
+    const bad = pickErrors(up, picks, subclass);
     if (bad) throw new UserError(bad);
-    if (up.subclassChoice && !payload.subclass) throw new UserError("Выберите подкласс");
-    if (up.options.some((_, i) => !payload.options[String(i)])) throw new UserError("Выберите вариант в каждом умении");
-    if (up.learn && up.learn.names.length && payload.learn.length !== up.learn.count) throw new UserError(`Выберите заклинаний: ${up.learn.count}`);
-    if (up.infusions && payload.infusions.length !== up.infusions.count) throw new UserError(`Выберите инфузий: ${up.infusions.count}`);
-    if (payload.learn.length) {
-      const have = (await t.q<{ name: string }>("select name from portal.spells where character_id = $1", [c.id])).map((x) => x.name);
-      const dup = payload.learn.find((n) => have.includes(n));
-      if (dup) throw new UserError(`«${dup}» уже есть в листе`);
+    // Мастер подтверждает одной кнопкой, поэтому выбор «Нужно выбрать» игрок заполняет сам.
+    const choices: Record<string, string> = {};
+    for (const [i, name] of up.choices.entries()) {
+      const v = str(form, `choice_${i}`);
+      if (!v) throw new UserError(`Заполните: ${name}`);
+      if (v.length > 500) throw new UserError("Слишком длинный ответ: до 500 символов");
+      choices[String(i)] = v;
     }
+    const asi = cleanAsi(Object.fromEntries(ABILITY_KEYS.map((k) => [k, str(form, `new_${k}`)])));
+    await spellDuplicates(t, c.id, picks.learn);
+    const payload = { from: c.level, subclass, options: picks.options, learn: picks.learn, infusions: picks.infusions, choices, asi };
     await t.q("select portal.request_level_up($1::uuid, $2::jsonb, $3)", [id, JSON.stringify(payload), str(form, "message")]);
   }, "Запрос отправлен Мастеру");
+}
+
+/** Одобрение заявки на повышение: всё из заявки, прирост хитов по среднему. Правки можно внести на странице повышения до одобрения. */
+async function approveLevelUp(t: Tx, id: string, comment: string) {
+  const [r] = await t.q<{ id: string; character_id: string; picks: Record<string, any> | null }>("select id, character_id, picks from portal.change_requests where id = $1 and kind = 'level_up' and status = 'pending' for update", [id]);
+  if (!r) throw new UserError("Запрос уже закрыт");
+  const c = await levelHero(t, "c.id = $1::uuid", [r.character_id]);
+  const p = r.picks ?? {};
+  if (c.level !== p.from) throw new UserError("Уровень уже изменился: отклоните запрос, и игрок отправит новый");
+  if (c.level >= 20) throw new UserError("Это максимальный уровень");
+  const subclass: string | null = p.subclass ?? null;
+  const up = proposeLevelUp({ ...c, subclass: subclass ?? c.subclass, ...(await heroNames(t, c.id)) } as any);
+  const picks: Picks = { subclass: subclass ?? undefined, options: p.options ?? {}, learn: p.learn ?? [], infusions: p.infusions ?? [] };
+  const bad = pickErrors(up, picks, subclass);
+  if (bad) throw new UserError(bad);
+  if (up.choices.some((_, i) => !p.choices?.[String(i)])) throw new UserError("Игрок не заполнил выбор в заявке: отклоните и попросите заполнить");
+  if (up.hpGain === null && c.hp_max !== null) throw new UserError("Не указаны Телосложение или кость хитов: откройте повышение и впишите прирост хитов");
+  await spellDuplicates(t, c.id, picks.learn);
+  await writeLevel(t, c, up, {
+    subclass, picks, hpGain: up.hpGain, asi: cleanAsi(p.asi ?? {}),
+    features: up.features.map((_, i) => i), pools: up.pools.map((_, i) => i),
+    choices: p.choices ?? {}, comment, requestId: id,
+  });
 }
 
 export async function resolveRequest(_: State, form: FormData) {
   const approve = str(form, "decision") === "approve";
   return asGm(async (t) => {
-    const [kind] = await t.q<{ kind: string }>("select kind from portal.change_requests where id = $1", [str(form, "id")]);
-    // Повышение уровня подтверждается только на его странице: там пересчитываются и выбор, и лист.
-    if (approve && kind?.kind === "level_up") throw new UserError("Повышение уровня подтверждается на странице повышения");
+    const id = str(form, "id"), comment = str(form, "comment");
+    const [kind] = await t.q<{ kind: string }>("select kind from portal.change_requests where id = $1", [id]);
+    if (approve && kind?.kind === "level_up") return approveLevelUp(t, id, comment);
     const [r] = await t.q(
       "update portal.change_requests set status = $2, gm_comment = $3, resolved_by = portal.uid(), resolved_at = now() where id = $1 and status = 'pending' returning *",
-      [str(form, "id"), approve ? "approved" : "rejected", str(form, "comment")]);
+      [id, approve ? "approved" : "rejected", comment]);
     if (!r) throw new UserError("Запрос уже закрыт");
-    if (!approve || r.field === "other") return;
-    if (r.kind === "level_up") throw new UserError("Повышение уровня подтверждается на его отдельной странице");
+    if (!approve || r.field === "other" || r.kind === "level_up") return;
     await reason(t, "Одобрен запрос игрока");
     if (r.field === "item") return insert(t, "inventory", { character_id: r.character_id, name: r.value });
     if (!Object.hasOwn(REQUEST_FIELDS, r.field)) throw new UserError("Неизвестное поле");
