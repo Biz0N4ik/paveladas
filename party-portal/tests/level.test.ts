@@ -34,3 +34,28 @@ test("у умений и заклинаний есть описание", () => 
   assert.ok(spellBody("Тревога", "").length > 20);
   assert.equal(spellDef("Тревога")?.level, 1);
 });
+
+const artificer = { level: 1, class_key: "artificer", subclass: null, species: null, con: 13, hit_die: 8 };
+
+test("изобретатель на 2-м уровне выбирает 4 инфузии из списка", () => {
+  const up = proposeLevelUp(artificer as never);
+  assert.equal(up.to, 2);
+  assert.ok(up.infusions);
+  assert.equal(up.infusions!.count, 4);
+  assert.ok(up.infusions!.names.includes("Затачиватель разума (Mind Sharpener)"));
+  // Нехватку инфузий проверяют действия (applyLevelUp, requestLevelUp), не checkPicks.
+  assert.equal(checkPicks(up, { infusions: ["Повторяющийся выстрел (Repeating Shot)"] }), null);
+});
+
+test("инфузии: лишние, неизвестные и повторные отклоняются", () => {
+  const up = proposeLevelUp(artificer as never);
+  const five = up.infusions!.names.slice(0, 5);
+  assert.match(checkPicks(up, { infusions: five }) ?? "", /Можно выбрать инфузий: 4/);
+  assert.match(checkPicks(up, { infusions: ["Несуществующая"] }) ?? "", /нет в списке инфузий/);
+  assert.match(checkPicks(up, { infusions: ["Слуга-гомункул (Homunculus Servant)", "Слуга-гомункул (Homunculus Servant)"] }) ?? "", /не должны повторяться/);
+});
+
+test("не изобретатель: инфузий нет", () => {
+  const up = proposeLevelUp({ ...artificer, class_key: "monk" } as never);
+  assert.equal(up.infusions, null);
+});

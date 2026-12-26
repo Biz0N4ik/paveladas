@@ -5,7 +5,7 @@ import { getDb, type Tx } from "@/lib/db";
 import { ENTITIES, HERO_FIELDS, REQUEST_FIELDS, SHARE_FIELDS, STAT_FIELDS, type Entity } from "@/lib/entities";
 import { humanError, parseFields, parseImage, UserError } from "@/lib/parse";
 import { ABILITY_KEYS, checkPicks, proposeLevelUp, SKILL_KEYS, type LevelUp, type Picks } from "@/lib/rules";
-import { spellDef } from "@/lib/compendium";
+import { infusionDef, spellDef } from "@/lib/compendium";
 import { FOE_PRESETS } from "@/lib/foes";
 import { newKey } from "@/lib/keys";
 import { fromBundle, seed, type Source } from "@/lib/seed";
@@ -178,7 +178,7 @@ export async function saveHero(_: State, form: FormData) {
 function picksFrom(form: FormData, up: LevelUp): Picks {
   const options: Record<string, string> = {};
   up.options.forEach((_, i) => { const v = str(form, `option_${i}`); if (v !== "") options[String(i)] = v; });
-  return { subclass: str(form, "subclass") || undefined, options, learn: form.getAll("learn").map(String).filter(Boolean) };
+  return { subclass: str(form, "subclass") || undefined, options, learn: form.getAll("learn").map(String).filter(Boolean), infusions: form.getAll("infusion").map(String).filter(Boolean) };
 }
 
 export async function applyLevelUp(_: State, form: FormData): Promise<State> {
@@ -194,6 +194,7 @@ export async function applyLevelUp(_: State, form: FormData): Promise<State> {
     const picks = picksFrom(form, up);
     const bad = checkPicks(up, picks);
     if (bad) throw new UserError(bad);
+    if (up.infusions && (picks.infusions?.length ?? 0) !== up.infusions.count) throw new UserError(`Выберите инфузий: ${up.infusions.count}`);
     if (picks.learn?.length) {
       const have = (await t.q<{ name: string }>("select name from portal.spells where character_id = $1", [c.id])).map((x) => x.name);
       const dup = picks.learn.find((n) => have.includes(n));
@@ -229,6 +230,10 @@ export async function applyLevelUp(_: State, form: FormData): Promise<State> {
       const def = spellDef(n);
       await insert(t, "spells", { character_id: c.id, name: n, level: up.learn!.level, body: def?.body ?? "", confirmed: true });
     }
+    for (const n of picks.infusions ?? []) {
+      const def = infusionDef(n);
+      await insert(t, "features", { character_id: c.id, name: `Инфузия: ${n}`, body: def?.body ?? "", level: up.to, origin: "class", confirmed: true, sort: 45 });
+    }
     for (const [i, choice] of up.choices.entries()) {
       const picked = str(form, `choice_${i}`);
       await insert(t, "features", { character_id: c.id, name: choice, body: picked || "Выбор ещё не сделан", level: up.to, origin: "class", confirmed: !!picked, sort: 50 + i });
@@ -250,18 +255,19 @@ export async function requestLevelUp(_: State, form: FormData): Promise<State> {
   const picks: Picks = {};
   const asi: Record<string, number> = {};
   for (const k of ABILITY_KEYS) if (str(form, `new_${k}`)) asi[k] = Number(str(form, `new_${k}`));
-  const payload = { subclass: str(form, "subclass") || null, options: {} as Record<string, string>, learn: form.getAll("learn").map(String).filter(Boolean), asi };
+  const payload = { subclass: str(form, "subclass") || null, options: {} as Record<string, string>, learn: form.getAll("learn").map(String).filter(Boolean), infusions: form.getAll("infusion").map(String).filter(Boolean), asi };
   return run(async (t) => {
     const [c] = await t.q("select c.*, s.con, s.hit_die from portal.characters c join portal.character_stats s on s.character_id = c.id where c.id = $1::uuid", [id]);
     if (!c) throw new UserError("Персонаж не найден");
     const up = proposeLevelUp({ ...c, subclass: payload.subclass ?? c.subclass } as any);
     for (const [i] of up.options.entries()) { const v = str(form, `option_${i}`); if (v !== "") payload.options[String(i)] = v; }
-    Object.assign(picks, { subclass: payload.subclass ?? undefined, options: payload.options, learn: payload.learn });
+    Object.assign(picks, { subclass: payload.subclass ?? undefined, options: payload.options, learn: payload.learn, infusions: payload.infusions });
     const bad = checkPicks(up, picks);
     if (bad) throw new UserError(bad);
     if (up.subclassChoice && !payload.subclass) throw new UserError("Выберите подкласс");
     if (up.options.some((_, i) => !payload.options[String(i)])) throw new UserError("Выберите вариант в каждом умении");
     if (up.learn && up.learn.names.length && payload.learn.length !== up.learn.count) throw new UserError(`Выберите заклинаний: ${up.learn.count}`);
+    if (up.infusions && payload.infusions.length !== up.infusions.count) throw new UserError(`Выберите инфузий: ${up.infusions.count}`);
     if (payload.learn.length) {
       const have = (await t.q<{ name: string }>("select name from portal.spells where character_id = $1", [c.id])).map((x) => x.name);
       const dup = payload.learn.find((n) => have.includes(n));

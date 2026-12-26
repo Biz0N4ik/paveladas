@@ -1,4 +1,4 @@
-import { CLASS_SPELLS, FIGHTING_STYLE, SUBCLASS_LEVEL, SUBCLASSES, subclassFeatures, type Feat, type Option, type SubDef } from "./compendium";
+import { CLASS_SPELLS, FIGHTING_STYLE, INFUSIONS, SUBCLASS_LEVEL, SUBCLASSES, subclassFeatures, type Feat, type Option, type SubDef } from "./compendium";
 // Справочник D&D 5e (2014). Только то, что однозначно следует из правил.
 // Личный выбор игрока (стиль боя, компетентность, заклинания) здесь не угадывается.
 
@@ -149,7 +149,7 @@ export const CLASSES: Record<string, ClassRules> = {
         f("Магическое мастерство (Magical Tinkering)", "Наделить крошечный немагический предмет простым свойством: свет, запись, запах или звук, неподвижное изображение."),
         f("Использование заклинаний (Spellcasting)", "Базовая характеристика: Интеллект. Заклинания творятся через инструменты."),
       ], choices: ["2 заговора и подготовленные заклинания"], slots: [2] },
-      2: { features: [f("Инфузирование предмета (Infuse Item)", "Известны 4 инфузии, одновременно действуют не более 2.")], choices: ["4 известные инфузии"], slots: [2] },
+      2: { features: [f("Инфузирование предмета (Infuse Item)", "Известны 4 инфузии, одновременно действуют не более 2.")], choices: [], slots: [2] },
       3: { features: [
         f("Нужный инструмент (The Right Tool for the Job)", "За 1 час работы создать нужный набор ремесленных инструментов."),
       ], choices: [], slots: [3] },
@@ -199,9 +199,11 @@ export function findSubclass(classKey: string, name: string | null | undefined):
 }
 
 export type Learn = { count: number; level: number; names: string[] };
-export type Picks = { subclass?: string; options?: Record<string, string>; learn?: string[] };
+export type Picks = { subclass?: string; options?: Record<string, string>; learn?: string[]; infusions?: string[] };
+/** Сколько инфузий изобретатель получает на этом уровне. */
+const INFUSION_GAIN: Record<string, Record<number, number>> = { artificer: { 2: 4 } };
 
-export type StepFull = { features: Feature[]; choices: string[]; pools: Pool[]; slots: number[]; options: Option[]; learn: Learn | null };
+export type StepFull = { features: Feature[]; choices: string[]; pools: Pool[]; slots: number[]; options: Option[]; learn: Learn | null; infusions: { count: number; names: string[] } | null };
 
 export function step(classKey: string | null, subclass: string | null, level: number): StepFull | null {
   const cls = classKey ? CLASSES[classKey] : undefined;
@@ -217,6 +219,7 @@ export function step(classKey: string | null, subclass: string | null, level: nu
     slots: base.slots ?? [],
     options: [...(EXTRA_OPTIONS[classKey]?.[level] ?? []), ...(sub?.options ?? [])],
     learn: learn ? { ...learn, names: CLASS_SPELLS[classKey]?.[learn.level] ?? [] } : null,
+    infusions: INFUSION_GAIN[classKey]?.[level] ? { count: INFUSION_GAIN[classKey][level], names: INFUSIONS.map((i) => i.name) } : null,
   };
 }
 
@@ -236,6 +239,8 @@ export type LevelUp = {
   options: Option[];
   /** Новые известные заклинания этого уровня. */
   learn: Learn | null;
+  /** Инфузии изобретателя на этом уровне. */
+  infusions: { count: number; names: string[] } | null;
   /** Увеличение характеристик или черта на этом уровне. */
   asi: boolean;
   /** Подкласс выбирается на этом уровне: список названий, из которого выбрать. */
@@ -268,6 +273,7 @@ export function proposeLevelUp(c: {
     choices: s?.choices ?? [],
     options: s?.options ?? [],
     learn: s?.learn ?? null,
+    infusions: s?.infusions ?? null,
     asi: ASI_LEVELS.includes(to),
     subclassChoice: needsSub ? SUBCLASSES[c.class_key!].map((x) => x.name) : null,
     known: s !== null,
@@ -289,6 +295,11 @@ export function checkPicks(up: LevelUp, p: Picks): string | null {
   if (up.learn && learn.length > up.learn.count) return `Можно выбрать заклинаний: ${up.learn.count}`;
   for (const n of learn) if (!up.learn?.names.includes(n)) return `«${n}» нет в списке для этого уровня`;
   if (new Set(learn).size !== learn.length) return "Заклинания не должны повторяться";
+  const inf = p.infusions ?? [];
+  if (inf.length && !up.infusions) return "На этом уровне инфузии не выбираются";
+  if (up.infusions && inf.length > up.infusions.count) return `Можно выбрать инфузий: ${up.infusions.count}`;
+  for (const n of inf) if (!up.infusions?.names.includes(n)) return `«${n}» нет в списке инфузий`;
+  if (new Set(inf).size !== inf.length) return "Инфузии не должны повторяться";
   return null;
 }
 
