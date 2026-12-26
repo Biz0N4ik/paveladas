@@ -116,3 +116,28 @@ describe("бой", () => {
     assert.equal((await view(SCREEN)).kind, "blank");
   });
 });
+
+describe("центр экрана боя", () => {
+  test("центр на выбранной фишке, сброс возвращает середину героев, чужое и другое поле отклоняются", async () => {
+    const b = await battle(6, 4);
+    const hero = await add(b, id.mira);
+    const foe = await add(b, null, null, "Волк");
+    await as(GM, "update portal.screen set kind = 'combat', ref = $1", [b]);
+    assert.equal((await view(SCREEN)).focus_x, null);
+
+    await as(GM, "select portal.battle_set_focus($1, $2)", [b, foe]);
+    const cell = (await as(GM, "select cell_x, cell_y from portal.battle_tokens where id = $1", [foe]))[0];
+    const v = await view(SCREEN);
+    assert.equal(v.focus_x, cell.cell_x);
+    assert.equal(v.focus_y, cell.cell_y);
+
+    await assert.rejects(as(MIRA, "select portal.battle_set_focus($1, $2)", [b, hero]), /только Мастер/);
+    const other = await battle(3, 3);
+    const alien = await add(other, null, null, "Чужой");
+    await assert.rejects(as(GM, "select portal.battle_set_focus($1, $2)", [b, alien]), /Фишки нет на этом поле/);
+
+    await as(GM, "select portal.battle_set_focus($1, null)", [b]);
+    assert.equal((await view(SCREEN)).focus_x, null);
+    await as(GM, "update portal.screen set kind = 'blank', ref = null");
+  });
+});

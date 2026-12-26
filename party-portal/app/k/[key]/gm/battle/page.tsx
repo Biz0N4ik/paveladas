@@ -11,7 +11,7 @@ export default async function Battles({ searchParams }: { searchParams: Promise<
   await requireGm();
   const wanted = (await searchParams).id ?? "";
   const data = await query(async (t) => {
-    const battles = await t.q<Battle>("select id, title, cols, rows, media_id from portal.battles order by sort, title");
+    const battles = await t.q<Battle>("select id, title, cols, rows, media_id, focus_token from portal.battles order by sort, title");
     const battle = battles.find((b) => b.id === wanted) ?? battles[0] ?? null;
     const rows = battle ? await t.q<{ id: string; name: string; side: "party" | "foe"; x: number; y: number; media: string | null; target: string | null; hp_current: number | null; hp_max: number | null }>(
       `select t.id, t.side, t.cell_x as x, t.cell_y as y, t.target_id as target,

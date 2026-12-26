@@ -1,11 +1,11 @@
 "use client";
 import { useState, useTransition } from "react";
-import { addBattleToken, deleteBattle, moveBattleToken, removeBattleToken, saveBattle, setBattleTarget, showOnScreen, type State } from "@/app/actions";
+import { addBattleToken, deleteBattle, moveBattleToken, removeBattleToken, saveBattle, setBattleFocus, setBattleTarget, showOnScreen, type State } from "@/app/actions";
 import { ActButton, ActionForm, Message } from "@/components/forms";
 import { Board, type Piece } from "@/components/board";
 import { FOE_PRESETS } from "@/lib/foes";
 
-export type Battle = { id: string; title: string; cols: number; rows: number; media_id: string | null };
+export type Battle = { id: string; title: string; cols: number; rows: number; media_id: string | null; focus_token: string | null };
 export type Option = { id: string; name: string };
 const IMAGE = "image/webp,image/jpeg,image/png,image/avif";
 
@@ -48,6 +48,9 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
       <div className="battle-actions">
         {chosen && <button type="button" className={aim ? "btn btn-main" : "btn"} aria-pressed={aim} onClick={() => setAim(!aim)}>{aim ? "Отмена" : "Назначить цель"}</button>}
         {chosen?.target && <button type="button" className="btn" onClick={() => send(() => setBattleTarget(chosen.id, null))}>Снять цель</button>}
+        {chosen && (battle.focus_token === chosen.id
+          ? <button type="button" className="btn btn-main" onClick={() => send(() => setBattleFocus(battle.id, null))}>Экран на «{chosen.name}» · сбросить</button>
+          : <button type="button" className="btn" onClick={() => send(() => setBattleFocus(battle.id, chosen.id))}>Центр экрана на «{chosen.name}»</button>)}
         {chosen && <button type="button" className="btn btn-danger" onClick={() => { if (window.confirm(`Убрать «${chosen.name}» с поля?`)) { setSel(null); send(() => removeBattleToken(chosen.id)); } }}>Убрать с поля</button>}
       </div>
       <ActButton act={() => showOnScreen("combat", battle.id)} className={onScreen ? "btn btn-main" : "btn"} confirm={onScreen ? undefined : "Точно показать поле на экране?"}>

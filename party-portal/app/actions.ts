@@ -335,6 +335,14 @@ export async function saveBattle(_: State, form: FormData): Promise<State> {
   }, id ? "Поле сохранено" : "Поле добавлено");
 }
 
+/** Центр экрана боя на фишке; tokenId = null — снова середина героев. */
+export async function setBattleFocus(battleId: string, tokenId: string | null): Promise<State> {
+  if (!UUID.test(battleId) || (tokenId !== null && !UUID.test(tokenId))) return { error: "Неизвестная фишка" };
+  return asGm(async (t) => {
+    await t.q("select portal.battle_set_focus($1, $2)", [battleId, tokenId]);
+  }, tokenId ? "Экран центрирован" : "Центр — середина героев");
+}
+
 /** Удалить поле вместе с фишками. Если оно на экране, экран гаснет. */
 export async function deleteBattle(id: string): Promise<State> {
   if (!UUID.test(id)) return { error: "Неизвестное поле" };
