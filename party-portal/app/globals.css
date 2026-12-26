@@ -245,7 +245,7 @@ button.piece:focus-visible .piece-disc { outline: 3px solid #e8c77a; outline-off
 .piece-sel .piece-disc { box-shadow: 0 0 0 3px #fff, 0 0 14px #e8c77a; }
 /* Бой: карта на всю ширину, панель действий над ней, настройки под картой */
 .battle-page-inner { display: flex; flex-direction: column; gap: 12px; }
-.battle-top { display: flex; flex-wrap: wrap; gap: 8px; }
+.battle-top { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .battle-below { padding: 14px; }
 .battle-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .battle-hint { margin: 10px 0 0; color: #eadfc4; }

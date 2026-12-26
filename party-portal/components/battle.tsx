@@ -41,14 +41,14 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
 
   return <div className="battle-page-inner">
     <section className="sheet battle-top" role="toolbar" aria-label="Действия с полем">
-      <button type="button" className={battle.show_all ? "btn btn-main" : "btn"} aria-pressed={battle.show_all} onClick={() => send(() => setBattleShowAll(battle.id, !battle.show_all))}>Карта на весь экран</button>
+      <button type="button" className={battle.show_all ? "btn btn-main" : "btn"} aria-pressed={battle.show_all} onClick={() => send(() => setBattleShowAll(battle.id, !battle.show_all))}>Вся карта</button>
       <ActButton act={() => showOnScreen("combat", battle.id)} className={onScreen ? "btn btn-main" : "btn"} confirm={onScreen ? undefined : "Точно показать поле на экране?"}>
-        {onScreen ? "Экран показывает это поле" : "Показать на экран"}
+        {onScreen ? "На экране" : "На экран"}
       </ActButton>
       <button type="button" className={aim ? "btn btn-main" : "btn"} aria-pressed={aim} disabled={!chosen} onClick={() => setAim(!aim)}>Выбрать цель</button>
       <button type="button" className={focusOn ? "btn btn-main" : "btn"} aria-pressed={focusOn} disabled={!chosen}
         onClick={() => chosen && send(() => setBattleFocus(battle.id, focusOn ? null : chosen.id))}>
-        {focusOn ? `Экран на «${chosen?.name}» · сбросить` : chosen ? `Центр экрана на «${chosen.name}»` : "Центр экрана на персонажа"}
+        {focusOn ? "Сбросить центр" : chosen ? `Центр на «${chosen.name}»` : "Центр экрана"}
       </button>
     </section>
 
@@ -59,9 +59,6 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
     <section className="sheet battle-below">
       {chosen && <div className="battle-actions">
         {chosen.target && <button type="button" className="btn" onClick={() => send(() => setBattleTarget(chosen.id, null))}>Снять цель</button>}
-        {battle.focus_token === chosen.id
-          ? <button type="button" className="btn btn-main" onClick={() => send(() => setBattleFocus(battle.id, null))}>Экран на «{chosen.name}» · сбросить</button>
-          : <button type="button" className="btn" onClick={() => send(() => setBattleFocus(battle.id, chosen.id))}>Центр экрана на «{chosen.name}»</button>}
         <button type="button" className="btn btn-danger" onClick={() => { if (window.confirm(`Убрать «${chosen.name}» с поля?`)) { setSel(null); send(() => removeBattleToken(chosen.id)); } }}>Убрать с поля</button>
       </div>}
 
