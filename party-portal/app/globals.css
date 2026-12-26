@@ -243,12 +243,13 @@ button.piece:focus-visible .piece-disc { outline: 3px solid #e8c77a; outline-off
 .piece-hp { position: absolute; left: 14cqw; right: 14cqw; top: calc(3cqh + min(78cqw, 64cqh) - 5px); height: 6px; border-radius: 3px; background: #000b; overflow: hidden; }
 .piece-hp i { display: block; height: 100%; background: #c85a3f; }
 .piece-sel .piece-disc { box-shadow: 0 0 0 3px #fff, 0 0 14px #e8c77a; }
-.battle-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 16px; align-items: start; }
-@media (max-width: 860px) { .battle-layout { grid-template-columns: minmax(0, 1fr); } }
-.battle-side { padding: 14px; }
+/* Бой: карта на всю ширину, панель действий над ней, настройки под картой */
+.battle-page-inner { display: flex; flex-direction: column; gap: 12px; }
+.battle-top { display: flex; flex-wrap: wrap; gap: 8px; }
+.battle-below { padding: 14px; }
 .battle-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .battle-hint { margin: 10px 0 0; color: #eadfc4; }
-.battle-list { margin: 0; } .battle-list li { margin: 4px 0; }
+.battle-list { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; } .battle-list li { margin: 0; }
 .battle-pick { width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; cursor: pointer; min-height: 44px; }
 .battle-pick.battle-on { border-color: var(--brass); background: #e8c77a22; }
 .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }

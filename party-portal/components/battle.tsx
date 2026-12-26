@@ -38,27 +38,27 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
     : chosen ? `Выбрана: ${chosen.name}. Нажмите клетку, чтобы переставить${chosen.target ? `. Сейчас атакует: ${byId.get(chosen.target)?.name ?? "?"}` : ""}.`
     : "Нажмите фигуру, чтобы выбрать её. Затем клетку, чтобы переставить, или «Назначить цель».";
 
-  return <div className="battle-layout">
-    <div>
-      <Board cols={battle.cols} rows={battle.rows} map={battle.media_id} pieces={pieces} selected={sel} onCell={onCell} onPiece={onPiece} label={`Поле: ${battle.title}`} />
-      <p className="battle-hint" aria-live="polite">{hint}</p>
-      <Message state={error ? { error } : null} />
-    </div>
-    <aside className="sheet battle-side">
-      <div className="battle-actions">
-        {chosen && <button type="button" className={aim ? "btn btn-main" : "btn"} aria-pressed={aim} onClick={() => setAim(!aim)}>{aim ? "Отмена" : "Назначить цель"}</button>}
-        {chosen?.target && <button type="button" className="btn" onClick={() => send(() => setBattleTarget(chosen.id, null))}>Снять цель</button>}
-        {chosen && (battle.focus_token === chosen.id
-          ? <button type="button" className="btn btn-main" onClick={() => send(() => setBattleFocus(battle.id, null))}>Экран на «{chosen.name}» · сбросить</button>
-          : <button type="button" className="btn" onClick={() => send(() => setBattleFocus(battle.id, chosen.id))}>Центр экрана на «{chosen.name}»</button>)}
-        {chosen && <button type="button" className="btn btn-danger" onClick={() => { if (window.confirm(`Убрать «${chosen.name}» с поля?`)) { setSel(null); send(() => removeBattleToken(chosen.id)); } }}>Убрать с поля</button>}
-      </div>
-      <button type="button" className={battle.show_all ? "btn btn-main" : "btn"} aria-pressed={battle.show_all} onClick={() => send(() => setBattleShowAll(battle.id, !battle.show_all))}>
-        {battle.show_all ? "Экран: вся карта · вернуть кадр" : "Показать всю карту на экране"}
-      </button>
+  return <div className="battle-page-inner">
+    <div className="battle-top" role="toolbar" aria-label="Действия с полем">
+      <button type="button" className={battle.show_all ? "btn btn-main" : "btn"} aria-pressed={battle.show_all} onClick={() => send(() => setBattleShowAll(battle.id, !battle.show_all))}>Карта на весь экран</button>
       <ActButton act={() => showOnScreen("combat", battle.id)} className={onScreen ? "btn btn-main" : "btn"} confirm={onScreen ? undefined : "Точно показать поле на экране?"}>
-        {onScreen ? "Экран показывает это поле" : "Показать на экране"}
+        {onScreen ? "Экран показывает это поле" : "Показать на экран"}
       </ActButton>
+      <button type="button" className={aim ? "btn btn-main" : "btn"} aria-pressed={aim} disabled={!chosen} onClick={() => setAim(!aim)}>Выбрать цель</button>
+    </div>
+
+    <Board cols={battle.cols} rows={battle.rows} map={battle.media_id} pieces={pieces} selected={sel} onCell={onCell} onPiece={onPiece} label={`Поле: ${battle.title}`} maxVh={82} />
+    <p className="battle-hint" aria-live="polite">{hint}</p>
+    <Message state={error ? { error } : null} />
+
+    <section className="sheet battle-below">
+      {chosen && <div className="battle-actions">
+        {chosen.target && <button type="button" className="btn" onClick={() => send(() => setBattleTarget(chosen.id, null))}>Снять цель</button>}
+        {battle.focus_token === chosen.id
+          ? <button type="button" className="btn btn-main" onClick={() => send(() => setBattleFocus(battle.id, null))}>Экран на «{chosen.name}» · сбросить</button>
+          : <button type="button" className="btn" onClick={() => send(() => setBattleFocus(battle.id, chosen.id))}>Центр экрана на «{chosen.name}»</button>}
+        <button type="button" className="btn btn-danger" onClick={() => { if (window.confirm(`Убрать «${chosen.name}» с поля?`)) { setSel(null); send(() => removeBattleToken(chosen.id)); } }}>Убрать с поля</button>
+      </div>}
 
       <h2>Фишки на поле</h2>
       {pieces.length
@@ -94,6 +94,6 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
         </ActionForm>
         <ActButton act={() => deleteBattle(battle.id)} className="btn btn-quiet" confirm="Точно удалить поле и всех фишек?">Удалить поле</ActButton>
       </details>
-    </aside>
+    </section>
   </div>;
 }
