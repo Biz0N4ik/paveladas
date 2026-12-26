@@ -16,7 +16,7 @@ export default async function Story({ searchParams }: { searchParams: Promise<{ 
     last: await lastSession(t), next: await nextGame(t),
     rows: tab === "comic" ? await t.q("select c.*, (select p.media_id from portal.comic_panels p where p.comic_id = c.id and p.media_id is not null order by p.sort limit 1) as media_id from portal.comics c order by created_at desc") : tab === "quests" ? await t.q("select * from portal.quests order by array_position(array['active','paused','done','failed'], status), created_at desc")
       : tab === "npcs" ? await t.q("select * from portal.npcs order by name")
-      : await t.q(`select *, happened_on::text as happened_on from portal.campaign_entries where ${tab === "journal" ? "kind in ('session', 'event')" : "kind in ('clue', 'place')"} order by session_no desc nulls first, created_at desc`),
+      : await t.q(`select *, happened_on::text as happened_on from portal.campaign_entries where ${tab === "journal" ? "kind in ('session', 'event')" : "kind in ('clue', 'place')"} order by session_no asc nulls last, created_at asc`),
     heroes: await t.q<{ id: string; name: string }>("select id, name from portal.characters order by sort"),
   }));
   const name = (id: string | null) => heroes.find((h) => h.id === id)?.name;
