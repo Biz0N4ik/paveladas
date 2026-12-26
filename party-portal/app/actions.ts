@@ -318,8 +318,16 @@ export async function saveBattle(_: State, form: FormData): Promise<State> {
   if (!title) return { error: "Напишите название поля" };
   if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 2 || rows < 2 || cols > 30 || rows > 30) return { error: "Сетка от 2 до 30 клеток по каждой стороне" };
   if (id && !UUID.test(id)) return { error: "Неизвестное поле" };
+  const picked = str(form, "map_media");
+  if (picked && !UUID.test(picked)) return { error: "Неизвестная карта" };
   return asGm(async (t) => {
     const row: Record<string, unknown> = { title, cols, rows };
+    if (picked) {
+      // Карта из Хроники: только картинка, которая уже лежит у записи Хроники
+      const [m] = await t.q("select m.id from portal.media m join portal.campaign_entries e on e.media_id = m.id where m.id = $1", [picked]);
+      if (!m) throw new UserError("Такой карты нет в Хронике");
+      row.media_id = picked;
+    }
     await attachImage(t, form, title, row, "media_id");
     if (id) return update(t, "battles", "id", id, row);
     return insert(t, "battles", row);

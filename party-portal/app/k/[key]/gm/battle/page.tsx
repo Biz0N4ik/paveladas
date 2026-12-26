@@ -23,13 +23,14 @@ export default async function Battles({ searchParams }: { searchParams: Promise<
        left join portal.character_stats st on st.character_id = t.character_id
        where t.battle_id = $1 order by t.cell_y, t.cell_x`, [battle.id]) : [];
     const [screen] = await t.q<{ kind: string; ref: string | null }>("select kind, ref from portal.screen");
+    const maps = await t.q<{ id: string; title: string }>("select e.media_id as id, e.title from portal.campaign_entries e where e.media_id is not null and e.title like '%арта%' order by e.title");
     return {
-      battles, battle, rows, screen,
+      battles, battle, rows, screen, maps,
       heroes: await t.q<Option>("select id, name from portal.characters order by sort"),
       npcs: await t.q<Option>("select id, name from portal.npcs order by name"),
     };
   });
-  const { battles, battle, rows, screen, heroes, npcs } = data;
+  const { battles, battle, rows, screen, heroes, npcs, maps } = data;
   const pieces: Piece[] = rows.map((r) => ({ id: r.id, name: r.name, side: r.side, x: r.x, y: r.y, media: r.media, target: r.target, hp: r.hp_max ? { cur: r.hp_current ?? 0, max: r.hp_max } : null }));
   return <>
     <h1 className="page-title">Бой</h1>
@@ -42,7 +43,13 @@ export default async function Battles({ searchParams }: { searchParams: Promise<
         <label className="field"><span>Название</span><input name="title" maxLength={200} required placeholder="Дорожная засада" /></label>
         <label className="field"><span>Клеток по ширине</span><input name="cols" type="number" min={2} max={30} defaultValue={12} required /></label>
         <label className="field"><span>Клеток по высоте</span><input name="rows" type="number" min={2} max={30} defaultValue={12} required /></label>
-        <label className="field field-wide"><span>Карта поля</span><input type="file" name="image" accept={IMAGE} /></label>
+        <label className="field field-wide"><span>Карта из Хроники</span>
+          <select name="map_media" defaultValue="">
+            <option value="">— не выбрано —</option>
+            {maps.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+          </select>
+        </label>
+        <label className="field field-wide"><span>Или своя картинка</span><input type="file" name="image" accept={IMAGE} /></label>
       </ActionForm>
     </section>
   </>;
