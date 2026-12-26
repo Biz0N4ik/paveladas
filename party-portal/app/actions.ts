@@ -9,7 +9,7 @@ import { newKey } from "@/lib/keys";
 import { fromBundle, seed, type Source } from "@/lib/seed";
 import { base, requireMember } from "@/lib/session";
 
-const SCREEN_KINDS = ["blank", "hero", "npc", "entry", "media"];
+const SCREEN_KINDS = ["blank", "hero", "npc", "entry", "media", "combat"];
 
 export type State = { ok?: string; error?: string } | null;
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -305,6 +305,68 @@ export async function closeScreen(userId: string): Promise<State> {
     if (p?.role !== "screen") throw new UserError("Это не ссылка для экрана");
     await update(t, "profiles", "user_id", userId, { role: "off" });
   }, "Ссылка закрыта");
+}
+
+// ───────── Бой: только Мастер, правила проверяет база (функции battle_*) ─────────
+
+const UUID = /^[0-9a-f-]{36}$/;
+
+/** Новое поле или правка названия, размера и карты. */
+export async function saveBattle(_: State, form: FormData): Promise<State> {
+  const id = str(form, "id"), title = str(form, "title").slice(0, 200);
+  const cols = Number(str(form, "cols")), rows = Number(str(form, "rows"));
+  if (!title) return { error: "Напишите название поля" };
+  if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 2 || rows < 2 || cols > 30 || rows > 30) return { error: "Сетка от 2 до 30 клеток по каждой стороне" };
+  if (id && !UUID.test(id)) return { error: "Неизвестное поле" };
+  return asGm(async (t) => {
+    const row: Record<string, unknown> = { title, cols, rows };
+    await attachImage(t, form, title, row, "media_id");
+    if (id) return update(t, "battles", "id", id, row);
+    return insert(t, "battles", row);
+  }, id ? "Поле сохранено" : "Поле добавлено");
+}
+
+/** Удалить поле вместе с фишками. Если оно на экране, экран гаснет. */
+export async function deleteBattle(id: string): Promise<State> {
+  if (!UUID.test(id)) return { error: "Неизвестное поле" };
+  return asGm(async (t) => {
+    await t.q("update portal.screen set kind = 'blank', ref = null where kind = 'combat' and ref = $1", [id]);
+    await t.q("delete from portal.battles where id = $1", [id]);
+  }, "Поле удалено");
+}
+
+/** Поставить фишку на первую свободную клетку. who: hero:<id>, npc:<id> или foe. */
+export async function addBattleToken(_: State, form: FormData): Promise<State> {
+  const battle = str(form, "battle_id"), [kind, ref = ""] = str(form, "who").split(":");
+  const label = str(form, "label").slice(0, 80), side = str(form, "side") === "party" ? "party" : "foe";
+  if (!UUID.test(battle)) return { error: "Сначала выберите поле" };
+  if (!["hero", "npc", "foe"].includes(kind)) return { error: "Выберите, кто это" };
+  if (kind !== "foe" && !UUID.test(ref)) return { error: "Выберите героя или NPC" };
+  if (kind === "foe" && !label) return { error: "Напишите имя противника" };
+  return asGm(async (t) => {
+    const [r] = await t.q("select portal.battle_add_token($1, $2, $3, $4, $5) as id", [battle, side, kind === "hero" ? ref : null, kind === "npc" ? ref : null, label]);
+    const image = await parseImage(form, "token_image");
+    if (image) {
+      const m = await insert(t, "media", { title: label || "Фишка", ...image });
+      await t.q("update portal.battle_tokens set media_id = $2 where id = $1", [r.id, m.id]);
+    }
+  }, "Фишка поставлена");
+}
+
+export async function moveBattleToken(id: string, x: number, y: number): Promise<State> {
+  if (!UUID.test(id)) return { error: "Фишка не найдена" };
+  return call("select portal.battle_move($1, $2, $3)", [id, x, y]);
+}
+
+/** Кого атакует фишка. target null — снять цель. */
+export async function setBattleTarget(id: string, target: string | null): Promise<State> {
+  if (!UUID.test(id) || (target !== null && !UUID.test(target))) return { error: "Фишка не найдена" };
+  return call("select portal.battle_set_target($1, $2)", [id, target]);
+}
+
+export async function removeBattleToken(id: string): Promise<State> {
+  if (!UUID.test(id)) return { error: "Фишка не найдена" };
+  return asGm((t) => t.q("delete from portal.battle_tokens where id = $1", [id]), "Фишка убрана с поля");
 }
 
 export async function revertBatch(batch: string) {

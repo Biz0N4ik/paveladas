@@ -1,0 +1,49 @@
+import Link from "@/components/link";
+import { ActionForm } from "@/components/forms";
+import { BattleBoard, type Battle, type Option } from "@/components/battle";
+import type { Piece } from "@/components/board";
+import { saveBattle } from "@/app/actions";
+import { query, requireGm } from "@/lib/session";
+
+const IMAGE = "image/webp,image/jpeg,image/png,image/avif";
+
+export default async function Battles({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+  await requireGm();
+  const wanted = (await searchParams).id ?? "";
+  const data = await query(async (t) => {
+    const battles = await t.q<Battle>("select id, title, cols, rows, media_id from portal.battles order by sort, title");
+    const battle = battles.find((b) => b.id === wanted) ?? battles[0] ?? null;
+    const rows = battle ? await t.q<{ id: string; name: string; side: "party" | "foe"; x: number; y: number; media: string | null; target: string | null; hp_current: number | null; hp_max: number | null }>(
+      `select t.id, t.side, t.cell_x as x, t.cell_y as y, t.target_id as target,
+              coalesce(c.name, n.name, nullif(t.label, ''), '?') as name,
+              coalesce(t.media_id, c.portrait_media_id, n.media_id) as media, st.hp_current, st.hp_max
+       from portal.battle_tokens t
+       left join portal.characters c on c.id = t.character_id
+       left join portal.npcs n on n.id = t.npc_id
+       left join portal.character_stats st on st.character_id = t.character_id
+       where t.battle_id = $1 order by t.cell_y, t.cell_x`, [battle.id]) : [];
+    const [screen] = await t.q<{ kind: string; ref: string | null }>("select kind, ref from portal.screen");
+    return {
+      battles, battle, rows, screen,
+      heroes: await t.q<Option>("select id, name from portal.characters order by sort"),
+      npcs: await t.q<Option>("select id, name from portal.npcs order by name"),
+    };
+  });
+  const { battles, battle, rows, screen, heroes, npcs } = data;
+  const pieces: Piece[] = rows.map((r) => ({ id: r.id, name: r.name, side: r.side, x: r.x, y: r.y, media: r.media, target: r.target, hp: r.hp_max ? { cur: r.hp_current ?? 0, max: r.hp_max } : null }));
+  return <>
+    <h1 className="page-title">Бой</h1>
+    {battles.length > 0 && <nav className="tabs" aria-label="Поля">{battles.map((b) => <Link key={b.id} href={`/gm/battle?id=${b.id}`} aria-current={battle?.id === b.id ? "page" : undefined}>{b.title}</Link>)}</nav>}
+    {battle
+      ? <section className="battle-page"><BattleBoard battle={battle} pieces={pieces} heroes={heroes} npcs={npcs} onScreen={screen?.kind === "combat" && screen.ref === battle.id} /></section>
+      : <section className="sheet"><p className="empty">Поля ещё нет. Добавьте карту ниже: её увидите только вы, пока не покажете на экране.</p></section>}
+    <section className="sheet"><h2>Новое поле</h2><p className="soft">Карта и сетка. Сетка по клеткам: фишки стоят строго в клетках.</p>
+      <ActionForm action={saveBattle} submit="Добавить поле">
+        <label className="field"><span>Название</span><input name="title" maxLength={200} required placeholder="Дорожная засада" /></label>
+        <label className="field"><span>Клеток по ширине</span><input name="cols" type="number" min={2} max={30} defaultValue={12} required /></label>
+        <label className="field"><span>Клеток по высоте</span><input name="rows" type="number" min={2} max={30} defaultValue={12} required /></label>
+        <label className="field field-wide"><span>Карта поля</span><input type="file" name="image" accept={IMAGE} /></label>
+      </ActionForm>
+    </section>
+  </>;
+}

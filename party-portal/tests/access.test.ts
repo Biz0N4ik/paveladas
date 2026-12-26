@@ -14,7 +14,7 @@ after(() => db.close());
 
 const as = (user: string, sql: string, params: unknown[] = []) => db.asUser(user, (t) => t.q(sql, params));
 const TABLES = ["profiles", "links", "campaign", "homebrew_rules", "media", "characters", "character_stats", "attacks", "features", "spells", "resources", "inventory",
-  "conditions", "player_notes", "character_shares", "campaign_entries", "quests", "npcs", "gm_secrets", "change_requests", "audit_log", "comics", "comic_panels", "screen"];
+  "conditions", "player_notes", "character_shares", "campaign_entries", "quests", "npcs", "gm_secrets", "change_requests", "audit_log", "comics", "comic_panels", "screen", "battles", "battle_tokens"];
 
 describe("чтение", () => {
   test("RLS включена на каждой таблице, и список в тесте полный", async () => {
