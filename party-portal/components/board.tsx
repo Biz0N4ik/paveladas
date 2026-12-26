@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Media } from "./link";
 
 /** Фишка на поле. hp — только у героев, у противников хитов в базе нет. */
@@ -7,14 +8,23 @@ const at = (n: number, d: number) => `${(n / d) * 100}%`;
 
 /** Поле боя: карта, сетка, стрелки целей и круглые фишки, каждая строго в своей клетке.
  * Без onCell и onPiece это только картинка (для экрана). */
-export function Board({ cols, rows, map, pieces, selected = null, onCell, onPiece, maxVh, label }: {
+export function Board({ cols, rows, map, pieces, selected = null, onCell, onPiece, maxVh, label, fill }: {
   cols: number; rows: number; map: string | null; pieces: Piece[]; selected?: string | null;
   onCell?: (x: number, y: number) => void; onPiece?: (id: string) => void; maxVh?: number; label: string;
+  /** Экран боя: поле на весь экран, 16 клеток по ширине, центр — (cx, cy) в клетках. */
+  fill?: { cx: number; cy: number };
 }) {
   const byId = new Map(pieces.map((p) => [p.id, p]));
   const box = (x: number, y: number) => ({ left: at(x, cols), top: at(y, rows), width: at(1, cols), height: at(1, rows) });
   return (
-    <div className="board" role="group" aria-label={label} style={{ aspectRatio: `${cols} / ${rows}`, width: maxVh ? `min(100%, calc(${maxVh}vh * ${cols} / ${rows}))` : "100%" }}>
+    <div
+      className={fill ? "board board-fill" : "board"}
+      role="group"
+      aria-label={label}
+      style={fill
+        ? ({ "--cols": cols, "--rows": rows, "--cx": fill.cx, "--cy": fill.cy } as CSSProperties)
+        : { aspectRatio: `${cols} / ${rows}`, width: maxVh ? `min(100%, calc(${maxVh}vh * ${cols} / ${rows}))` : "100%" }}
+    >
       {map ? <Media className="board-map" id={map} alt="" /> : <div className="board-map board-empty" />}
       <div className="board-grid" style={{ backgroundSize: `${100 / cols}% 100%, 100% ${100 / rows}%` }} />
       <svg className="board-arrows" viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="none" aria-hidden="true">
@@ -37,7 +47,6 @@ export function Board({ cols, rows, map, pieces, selected = null, onCell, onPiec
           <>
             <span className="piece-disc">{p.media ? <Media id={p.media} alt="" /> : <span aria-hidden="true">{p.name.trim()[0] ?? "?"}</span>}</span>
             <span className="piece-name">{p.name}</span>
-            {p.hp && p.hp.max > 0 && <span className="piece-hp" aria-label={`Хиты ${p.hp.cur} из ${p.hp.max}`}><i style={{ width: at(p.hp.cur, p.hp.max) }} /></span>}
           </>
         );
         const cls = `piece piece-${p.side}${p.id === selected ? " piece-sel" : ""}`;

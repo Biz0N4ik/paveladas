@@ -205,7 +205,13 @@ fieldset { border: 0; padding: 0; min-width: 0; display: grid; gap: 8px; } legen
 .tv-text { min-width: 0; max-height: 92vh; overflow: hidden; }
 .tv-lead { font-size: 1.2em; margin: 0.6em 0; }
 .tv .prose { color: #efe4cc; font-size: 1em; } .tv .prose p { margin: 0.4em 0; } .tv .prose h3, .tv .prose h4 { color: #f3e9d2; font-size: 1.2em; margin: 0.8em 0 0.2em; }
-.tv-battle { display: grid; place-items: center; position: relative; }
+.tv:has(.tv-battle) { padding: 0; }
+.tv-battle { position: absolute; inset: 0; overflow: hidden; }
+/* Поле на весь экран: клетка = ширина экрана / 16; поле сдвигается к героям, но не уходит за край карты */
+.board.board-fill { --cell: calc(100vw / 16); --bw: calc(var(--cell) * var(--cols)); --bh: calc(var(--cell) * var(--rows));
+  position: absolute; margin: 0; width: var(--bw); height: var(--bh); border-radius: 0; box-shadow: none;
+  left: clamp(min(calc(100vw - var(--bw)), calc((100vw - var(--bw)) / 2)), calc(50vw - var(--cx) * var(--cell)), max(0px, calc((100vw - var(--bw)) / 2)));
+  top: clamp(min(calc(100vh - var(--bh)), calc((100vh - var(--bh)) / 2)), calc(50vh - var(--cy) * var(--cell)), max(0px, calc((100vh - var(--bh)) / 2))); }
 @media (max-width: 760px) {
   .tv h1 { font-size: 2.2em; }
   .tv-stage { display: flex; flex-direction: column; justify-content: center; gap: 2vmin; }
@@ -218,7 +224,7 @@ fieldset { border: 0; padding: 0; min-width: 0; display: grid; gap: 8px; } legen
 
 /* Бой: поле, клетки и круглые фишки. Фишка строго в своей клетке. */
 .board { position: relative; margin: 0 auto; overflow: hidden; border-radius: 6px; background: #1d1714; box-shadow: 0 6px 24px #0006; user-select: none; }
-.board-map { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.board-map { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
 .board-empty { background: radial-gradient(#3a2f27, #141010); }
 .board-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, #ffffff47 1px, transparent 1px), linear-gradient(to bottom, #ffffff47 1px, transparent 1px); background-position: 0 0; }
 .board-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
@@ -230,7 +236,7 @@ fieldset { border: 0; padding: 0; min-width: 0; display: grid; gap: 8px; } legen
 .piece { position: absolute; margin: 0; padding: 0; border: 0; background: none; color: #f3e9d2; font: inherit; container-type: size; display: flex; flex-direction: column; align-items: center; text-align: center; }
 button.piece { cursor: pointer; }
 button.piece:focus-visible .piece-disc { outline: 3px solid #e8c77a; outline-offset: 2px; }
-.piece-disc { display: grid; place-items: center; flex: none; width: min(78cqw, 64cqh); height: min(78cqw, 64cqh); margin-top: 3cqh; border-radius: 50%; overflow: hidden; border: 3px solid #e8c77a; background: #2b221c; box-shadow: 0 2px 8px #000a; font-size: min(40cqw, 40cqh); font-weight: 700; color: #f3e9d2; }
+.piece-disc { display: grid; place-items: center; flex: none; width: min(88cqw, 74cqh); height: min(88cqw, 74cqh); margin-top: 1cqh; border-radius: 50%; overflow: hidden; border: 3px solid #e8c77a; background: #2b221c; box-shadow: 0 2px 8px #000a; font-size: min(36cqw, 36cqh); font-weight: 700; color: #f3e9d2; }
 .piece-foe .piece-disc { border-color: #e0664b; }
 .piece-disc img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .piece-name { position: absolute; left: 0; right: 0; bottom: 1cqh; font-size: clamp(9px, 13cqh, 15px); line-height: 1.1; font-weight: 700; text-shadow: 0 1px 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }

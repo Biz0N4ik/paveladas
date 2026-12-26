@@ -84,7 +84,12 @@ function Picture({ v }: { v: View }) {
 /** Поле боя на весь экран: только просмотр, двигает и назначает цели Мастер. */
 function Combat({ v }: { v: View }) {
   const pieces: Piece[] = (v.tokens ?? []).map((t) => ({ id: t.id, name: t.name, side: t.side, x: t.x, y: t.y, media: t.media, target: t.target, hp: t.hp_max ? { cur: t.hp_current ?? 0, max: t.hp_max } : null }));
+  // Центр — середина группы героев: поле стоит так, чтобы они были в центре экрана.
+  const party = (v.tokens ?? []).filter((t) => t.side === "party");
+  const xs = party.map((t) => t.x), ys = party.map((t) => t.y);
+  const cx = party.length ? (Math.min(...xs) + Math.max(...xs) + 1) / 2 : (v.cols ?? 2) / 2;
+  const cy = party.length ? (Math.min(...ys) + Math.max(...ys) + 1) / 2 : (v.rows ?? 2) / 2;
   return <section className="tv-battle">
-    <Board cols={v.cols ?? 2} rows={v.rows ?? 2} map={v.map ?? null} pieces={pieces} maxVh={94} label={v.title ?? "Поле боя"} />
+    <Board cols={v.cols ?? 2} rows={v.rows ?? 2} map={v.map ?? null} pieces={pieces} label={v.title ?? "Поле боя"} fill={{ cx, cy }} />
   </section>;
 }
