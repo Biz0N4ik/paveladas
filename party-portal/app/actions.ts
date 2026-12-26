@@ -5,6 +5,7 @@ import { getDb, type Tx } from "@/lib/db";
 import { ENTITIES, HERO_FIELDS, REQUEST_FIELDS, SHARE_FIELDS, STAT_FIELDS, type Entity } from "@/lib/entities";
 import { humanError, parseFields, parseImage, UserError } from "@/lib/parse";
 import { ABILITY_KEYS, proposeLevelUp, SKILL_KEYS } from "@/lib/rules";
+import { FOE_PRESETS } from "@/lib/foes";
 import { newKey } from "@/lib/keys";
 import { fromBundle, seed, type Source } from "@/lib/seed";
 import { base, requireMember } from "@/lib/session";
@@ -345,9 +346,14 @@ export async function deleteBattle(id: string): Promise<State> {
 
 /** Поставить фишку на первую свободную клетку. who: hero:<id>, npc:<id> или foe. */
 export async function addBattleToken(_: State, form: FormData): Promise<State> {
-  const battle = str(form, "battle_id"), [kind, ref = ""] = str(form, "who").split(":");
-  const label = str(form, "label").slice(0, 80), side = str(form, "side") === "party" ? "party" : "foe";
+  const battle = str(form, "battle_id"), [pick, ref = ""] = str(form, "who").split(":");
+  const side = str(form, "side") === "party" ? "party" : "foe";
+  // Готовый противник из списка: имя берём с сервера, а не из формы
+  const preset = pick === "preset" && (FOE_PRESETS as readonly string[]).includes(ref);
+  const kind = preset ? "foe" : pick;
+  const label = preset ? ref : str(form, "label").slice(0, 80);
   if (!UUID.test(battle)) return { error: "Сначала выберите поле" };
+  if (pick === "preset" && !preset) return { error: "Нет такого противника" };
   if (!["hero", "npc", "foe"].includes(kind)) return { error: "Выберите, кто это" };
   if (kind !== "foe" && !UUID.test(ref)) return { error: "Выберите героя или NPC" };
   if (kind === "foe" && !label) return { error: "Напишите имя противника" };
