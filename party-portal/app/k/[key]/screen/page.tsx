@@ -1,5 +1,6 @@
 import { Media } from "@/components/link";
 import { Board, type Piece } from "@/components/board";
+import { battleFrame } from "@/lib/frame";
 import { ScreenRefresh } from "@/components/refresh";
 import { Markdown } from "@/components/ui";
 import { getDb } from "@/lib/db";
@@ -10,7 +11,7 @@ import { requireScreen } from "@/lib/session";
 type Token = { id: string; name: string; side: "party" | "foe"; x: number; y: number; media: string | null; target: string | null; hp_current: number | null; hp_max: number | null };
 type View = {
   kind: "blank" | "hero" | "npc" | "entry" | "media" | "combat";
-  focus_x?: number | null; focus_y?: number | null;
+  focus_x?: number | null; focus_y?: number | null; focus_token?: string | null; show_all?: boolean;
   campaign: string | null;
   name?: string; species?: string | null; class?: string | null; level?: number;
   portrait?: string | null; art?: string | null; ac?: number | null; hp_current?: number | null; hp_max?: number | null; conditions?: string[];
@@ -84,14 +85,25 @@ function Picture({ v }: { v: View }) {
 
 /** Поле боя на весь экран: только просмотр, двигает и назначает цели Мастер. */
 function Combat({ v }: { v: View }) {
-  const pieces: Piece[] = (v.tokens ?? []).map((t) => ({ id: t.id, name: t.name, side: t.side, x: t.x, y: t.y, media: t.media, target: t.target, hp: t.hp_max ? { cur: t.hp_current ?? 0, max: t.hp_max } : null }));
-  // Центр — выбранная Мастером фишка; без выбора — середина группы героев.
-  const party = (v.tokens ?? []).filter((t) => t.side === "party");
+  const tokens = v.tokens ?? [];
+  const pieces: Piece[] = tokens.map((t) => ({ id: t.id, name: t.name, side: t.side, x: t.x, y: t.y, media: t.media, target: t.target, hp: t.hp_max ? { cur: t.hp_current ?? 0, max: t.hp_max } : null }));
+  const cols = v.cols ?? 2, rows = v.rows ?? 2;
+  // Кадр: «вся карта», пара атакующий — цель (масштаб по обеим), фишка в центре или середина героев.
+  const byId = new Map(tokens.map((t) => [t.id, t]));
+  const focus = v.focus_token ? byId.get(v.focus_token) : undefined;
+  const target = focus?.target ? byId.get(focus.target) : undefined;
+  const party = tokens.filter((t) => t.side === "party");
   const xs = party.map((t) => t.x), ys = party.map((t) => t.y);
-  const hasFocus = typeof v.focus_x === "number" && typeof v.focus_y === "number";
-  const cx = hasFocus ? v.focus_x! + 0.5 : party.length ? (Math.min(...xs) + Math.max(...xs) + 1) / 2 : (v.cols ?? 2) / 2;
-  const cy = hasFocus ? v.focus_y! + 0.5 : party.length ? (Math.min(...ys) + Math.max(...ys) + 1) / 2 : (v.rows ?? 2) / 2;
+  const middle = party.length
+    ? { cx: (Math.min(...xs) + Math.max(...xs) + 1) / 2, cy: (Math.min(...ys) + Math.max(...ys) + 1) / 2 }
+    : { cx: cols / 2, cy: rows / 2 };
+  const frame = battleFrame({
+    cols, rows, showAll: !!v.show_all,
+    focus: focus ? { x: focus.x, y: focus.y } : null,
+    target: target ? { x: target.x, y: target.y } : null,
+    middle,
+  });
   return <section className="tv-battle">
-    <Board cols={v.cols ?? 2} rows={v.rows ?? 2} map={v.map ?? null} pieces={pieces} label={v.title ?? "Поле боя"} fill={{ cx, cy }} />
+    <Board cols={cols} rows={rows} map={v.map ?? null} pieces={pieces} label={v.title ?? "Поле боя"} fill={frame} />
   </section>;
 }

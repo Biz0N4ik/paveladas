@@ -1,11 +1,11 @@
 "use client";
 import { useState, useTransition } from "react";
-import { addBattleToken, deleteBattle, moveBattleToken, removeBattleToken, saveBattle, setBattleFocus, setBattleTarget, showOnScreen, type State } from "@/app/actions";
+import { addBattleToken, deleteBattle, moveBattleToken, removeBattleToken, saveBattle, setBattleFocus, setBattleShowAll, setBattleTarget, showOnScreen, type State } from "@/app/actions";
 import { ActButton, ActionForm, Message } from "@/components/forms";
 import { Board, type Piece } from "@/components/board";
 import { FOE_PRESETS } from "@/lib/foes";
 
-export type Battle = { id: string; title: string; cols: number; rows: number; media_id: string | null; focus_token: string | null };
+export type Battle = { id: string; title: string; cols: number; rows: number; media_id: string | null; focus_token: string | null; show_all: boolean };
 export type Option = { id: string; name: string };
 const IMAGE = "image/webp,image/jpeg,image/png,image/avif";
 
@@ -53,6 +53,9 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
           : <button type="button" className="btn" onClick={() => send(() => setBattleFocus(battle.id, chosen.id))}>Центр экрана на «{chosen.name}»</button>)}
         {chosen && <button type="button" className="btn btn-danger" onClick={() => { if (window.confirm(`Убрать «${chosen.name}» с поля?`)) { setSel(null); send(() => removeBattleToken(chosen.id)); } }}>Убрать с поля</button>}
       </div>
+      <button type="button" className={battle.show_all ? "btn btn-main" : "btn"} aria-pressed={battle.show_all} onClick={() => send(() => setBattleShowAll(battle.id, !battle.show_all))}>
+        {battle.show_all ? "Экран: вся карта · вернуть кадр" : "Показать всю карту на экране"}
+      </button>
       <ActButton act={() => showOnScreen("combat", battle.id)} className={onScreen ? "btn btn-main" : "btn"} confirm={onScreen ? undefined : "Точно показать поле на экране?"}>
         {onScreen ? "Экран показывает это поле" : "Показать на экране"}
       </ActButton>

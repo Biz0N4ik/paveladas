@@ -11,8 +11,9 @@ const at = (n: number, d: number) => `${(n / d) * 100}%`;
 export function Board({ cols, rows, map, pieces, selected = null, onCell, onPiece, maxVh, label, fill }: {
   cols: number; rows: number; map: string | null; pieces: Piece[]; selected?: string | null;
   onCell?: (x: number, y: number) => void; onPiece?: (id: string) => void; maxVh?: number; label: string;
-  /** Экран боя: поле на весь экран, 16 клеток по ширине, центр — (cx, cy) в клетках. */
-  fill?: { cx: number; cy: number };
+  /** Экран боя: поле на весь экран, центр — (cx, cy) в клетках. fit — сколько клеток должно влезть по ширине и высоте;
+   * без него 16 клеток по ширине. */
+  fill?: { cx: number; cy: number; fit?: { w: number; h: number } | null };
 }) {
   const byId = new Map(pieces.map((p) => [p.id, p]));
   const box = (x: number, y: number) => ({ left: at(x, cols), top: at(y, rows), width: at(1, cols), height: at(1, rows) });
@@ -22,7 +23,8 @@ export function Board({ cols, rows, map, pieces, selected = null, onCell, onPiec
       role="group"
       aria-label={label}
       style={fill
-        ? ({ "--cols": cols, "--rows": rows, "--cx": fill.cx, "--cy": fill.cy } as CSSProperties)
+        ? ({ "--cols": cols, "--rows": rows, "--cx": fill.cx, "--cy": fill.cy,
+            ...(fill.fit ? { "--cell": `min(calc(100vw / ${fill.fit.w}), calc(100vh / ${fill.fit.h}))` } : {}) } as CSSProperties)
         : { aspectRatio: `${cols} / ${rows}`, width: maxVh ? `min(100%, calc(${maxVh}vh * ${cols} / ${rows}))` : "100%" }}
     >
       {map ? <Media className="board-map" id={map} alt="" /> : <div className="board-map board-empty" />}

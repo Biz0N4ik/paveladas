@@ -473,6 +473,14 @@ export async function setBattleFocus(battleId: string, tokenId: string | null): 
   }, tokenId ? "Экран центрирован" : "Центр — середина героев");
 }
 
+/** «Вся карта» на экране: поле целиком, или вернуться к кадру фокуса. */
+export async function setBattleShowAll(battleId: string, all: boolean): Promise<State> {
+  if (!UUID.test(battleId)) return { error: "Неизвестное поле" };
+  return asGm(async (t) => {
+    await t.q("select portal.battle_set_show_all($1, $2)", [battleId, all]);
+  }, all ? "На экране вся карта" : "Экран — по фокусу");
+}
+
 /** Удалить поле вместе с фишками. Если оно на экране, экран гаснет. */
 export async function deleteBattle(id: string): Promise<State> {
   if (!UUID.test(id)) return { error: "Неизвестное поле" };

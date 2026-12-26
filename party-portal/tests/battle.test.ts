@@ -141,3 +141,33 @@ describe("центр экрана боя", () => {
     await as(GM, "update portal.screen set kind = 'blank', ref = null");
   });
 });
+
+describe("кадр экрана боя", () => {
+  test("назначение цели переводит экран на атакующего и снимает «вся карта»", async () => {
+    const b = await battle(8, 8);
+    const a = await add(b, id.mira), g = await add(b, null, null, "Гоблин");
+    await as(GM, "update portal.screen set kind = 'combat', ref = $1", [b]);
+    await as(GM, "select portal.battle_set_show_all($1, true)", [b]);
+    assert.equal((await view(SCREEN)).show_all, true);
+    await as(GM, "select portal.battle_set_target($1, $2)", [a, g]);
+    const v = await view(SCREEN);
+    assert.equal(v.show_all, false);
+    assert.equal(v.focus_token, a);
+    const pair = v.tokens.filter((t: any) => t.id === a || t.id === g).map((t: any) => t.id).sort();
+    assert.deepEqual(pair, [a, g].sort());
+    await as(GM, "update portal.screen set kind = 'blank', ref = null");
+  });
+
+  test("«вся карта» включает и выключает только Мастер; центр на фишке снимает её", async () => {
+    const b = await battle(4, 4);
+    const t = await add(b, id.mira);
+    for (const u of [MIRA, SCREEN]) {
+      await assert.rejects(as(u, "select portal.battle_set_show_all($1, true)", [b]), /только Мастер/);
+    }
+    await as(GM, "select portal.battle_set_show_all($1, true)", [b]);
+    assert.equal((await as(GM, "select show_all from portal.battles where id = $1", [b]))[0].show_all, true);
+    await as(GM, "select portal.battle_set_focus($1, $2)", [b, t]);
+    assert.equal((await as(GM, "select show_all from portal.battles where id = $1", [b]))[0].show_all, false);
+  });
+});
+
