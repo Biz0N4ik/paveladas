@@ -17,6 +17,7 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
   const [, start] = useTransition();
   const byId = new Map(pieces.map((p) => [p.id, p]));
   const chosen = sel ? byId.get(sel) ?? null : null;
+  const focusOn = !!chosen && battle.focus_token === chosen.id;
   const send = (act: () => Promise<State>) => start(async () => setError((await act())?.error ?? null));
 
   const onPiece = (id: string) => {
@@ -39,13 +40,17 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
     : "Нажмите фигуру, чтобы выбрать её. Затем клетку, чтобы переставить, или «Назначить цель».";
 
   return <div className="battle-page-inner">
-    <div className="battle-top" role="toolbar" aria-label="Действия с полем">
+    <section className="sheet battle-top" role="toolbar" aria-label="Действия с полем">
       <button type="button" className={battle.show_all ? "btn btn-main" : "btn"} aria-pressed={battle.show_all} onClick={() => send(() => setBattleShowAll(battle.id, !battle.show_all))}>Карта на весь экран</button>
       <ActButton act={() => showOnScreen("combat", battle.id)} className={onScreen ? "btn btn-main" : "btn"} confirm={onScreen ? undefined : "Точно показать поле на экране?"}>
         {onScreen ? "Экран показывает это поле" : "Показать на экран"}
       </ActButton>
       <button type="button" className={aim ? "btn btn-main" : "btn"} aria-pressed={aim} disabled={!chosen} onClick={() => setAim(!aim)}>Выбрать цель</button>
-    </div>
+      <button type="button" className={focusOn ? "btn btn-main" : "btn"} aria-pressed={focusOn} disabled={!chosen}
+        onClick={() => chosen && send(() => setBattleFocus(battle.id, focusOn ? null : chosen.id))}>
+        {focusOn ? `Экран на «${chosen?.name}» · сбросить` : chosen ? `Центр экрана на «${chosen.name}»` : "Центр экрана на персонажа"}
+      </button>
+    </section>
 
     <Board cols={battle.cols} rows={battle.rows} map={battle.media_id} pieces={pieces} selected={sel} onCell={onCell} onPiece={onPiece} label={`Поле: ${battle.title}`} maxVh={82} />
     <p className="battle-hint" aria-live="polite">{hint}</p>
