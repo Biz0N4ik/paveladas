@@ -1,3 +1,4 @@
+import { CLASS_SPELLS, FIGHTING_STYLE, SUBCLASS_LEVEL, SUBCLASSES, subclassFeatures, type Feat, type Option, type SubDef } from "./compendium";
 // Справочник D&D 5e (2014). Только то, что однозначно следует из правил.
 // Личный выбор игрока (стиль боя, компетентность, заклинания) здесь не угадывается.
 
@@ -44,7 +45,7 @@ export const CONDITIONS: Record<string, string> = {
 };
 
 export const RECHARGE: Record<string, string> = {
-  short: "после короткого отдыха", long: "после продолжительного отдыха", manual: "восстанавливает Мастер",
+  short: "после короткого отдыха", short_long: "после короткого или продолжительного отдыха", long: "после продолжительного отдыха", manual: "восстанавливает Мастер",
 };
 
 export const mod = (score: number) => Math.floor((score - 10) / 2);
@@ -52,7 +53,7 @@ export const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
 export const profBonus = (level: number) => 2 + Math.floor((level - 1) / 4);
 
 type Feature = { name: string; body: string };
-type Pool = { name: string; max: number; recharge: "short" | "long" | "manual" };
+type Pool = { name: string; max: number; recharge: "short" | "long" | "short_long" | "manual" };
 type Step = {
   features?: Feature[];
   /** Что игрок и Мастер должны выбрать сами. */
@@ -64,7 +65,6 @@ type Step = {
 type ClassRules = { name: string; hitDie: number; saves: Ability[]; levels: Record<number, Step> };
 
 const f = (name: string, body: string): Feature => ({ name, body });
-const ASI = "Увеличение характеристик: +2 к одной или +1 к двум (либо черта, если Мастер разрешает)";
 
 export const CLASSES: Record<string, ClassRules> = {
   barbarian: {
@@ -81,8 +81,8 @@ export const CLASSES: Record<string, ClassRules> = {
         f("Безрассудная атака (Reckless Attack)", "Первой атакой в свой ход можно взять преимущество на рукопашные атаки от Силы. До следующего хода по вам тоже бьют с преимуществом."),
         f("Чувство опасности (Danger Sense)", "Преимущество на спасброски Ловкости от видимых эффектов, если вы не ослеплены, не оглохли и дееспособны."),
       ] },
-      3: { features: [f("Путь дикости (Primal Path)", "Подкласс варвара.")], choices: ["Путь дикости (подкласс) и его умения 3-го уровня"], pools: [{ name: "Ярость", max: 3, recharge: "long" }] },
-      4: { choices: [ASI] },
+      3: { features: [], choices: [], pools: [{ name: "Ярость", max: 3, recharge: "long" }] },
+      4: { choices: [] },
       5: { features: [
         f("Дополнительная атака (Extra Attack)", "Две атаки вместо одной в действии «Атака»."),
         f("Быстрое передвижение (Fast Movement)", "Скорость +10 футов без тяжёлого доспеха."),
@@ -99,13 +99,12 @@ export const CLASSES: Record<string, ClassRules> = {
       2: { features: [
         f("Боевой стиль (Fighting Style)", "Выбранный стиль ведения боя."),
         f("Использование заклинаний (Spellcasting)", "Базовая характеристика: Мудрость."),
-      ], choices: ["Боевой стиль", "2 известных заклинания 1-го круга"], slots: [2] },
+      ], choices: [], slots: [2] },
       3: { features: [
-        f("Архетип следопыта (Ranger Archetype)", "Подкласс следопыта."),
         f("Первозданная осведомлённость (Primeval Awareness)", "Действием и ячейкой заклинания можно узнать о присутствии определённых существ поблизости."),
-      ], choices: ["Архетип (подкласс) и его умения 3-го уровня", "Ещё 1 известное заклинание"], slots: [3] },
-      4: { choices: [ASI], slots: [3] },
-      5: { features: [f("Дополнительная атака (Extra Attack)", "Две атаки вместо одной в действии «Атака».")], choices: ["Ещё 1 известное заклинание"], slots: [4, 2] },
+      ], choices: [], slots: [3] },
+      4: { choices: [], slots: [3] },
+      5: { features: [f("Дополнительная атака (Extra Attack)", "Две атаки вместо одной в действии «Атака».")], choices: [], slots: [4, 2] },
     },
   },
   monk: {
@@ -116,14 +115,13 @@ export const CLASSES: Record<string, ClassRules> = {
         f("Боевые искусства (Martial Arts)", "Без доспеха и щита: безоружные удары и монашеское оружие используют Ловкость и к4 урона; после действия «Атака» можно ударить без оружия бонусным действием."),
       ] },
       2: { features: [
-        f("Ки (Ki)", "Очки ки тратятся на Шквал ударов, Терпеливую оборону и Поступь ветра."),
+        f("Ки (Ki)", "Очки ки тратятся на Шквал ударов, Терпеливую оборону и Шаг ветра."),
         f("Движение без доспехов (Unarmored Movement)", "Скорость +10 футов без доспеха и щита."),
       ], pools: [{ name: "Очки ки", max: 2, recharge: "short" }] },
       3: { features: [
-        f("Монастырская традиция (Monastic Tradition)", "Подкласс монаха."),
         f("Отражение снарядов (Deflect Missiles)", "Реакцией уменьшить урон дальнобойной атаки оружием на 1к10 + Ловкость + уровень монаха."),
-      ], choices: ["Монастырская традиция (подкласс) и её умения 3-го уровня"], pools: [{ name: "Очки ки", max: 3, recharge: "short" }] },
-      4: { features: [f("Медленное падение (Slow Fall)", "Реакцией уменьшить урон от падения на 5 × уровень монаха.")], choices: [ASI], pools: [{ name: "Очки ки", max: 4, recharge: "short" }] },
+      ], choices: [], pools: [{ name: "Очки ки", max: 3, recharge: "short" }] },
+      4: { features: [f("Медленное падение (Slow Fall)", "Реакцией уменьшить урон от падения на 5 × уровень монаха.")], choices: [], pools: [{ name: "Очки ки", max: 4, recharge: "short" }] },
       5: { features: [
         f("Дополнительная атака (Extra Attack)", "Две атаки вместо одной в действии «Атака». Кость боевых искусств становится к6."),
         f("Ошеломляющий удар (Stunning Strike)", "При попадании оружием в рукопашной за 1 ки цель проходит спасбросок Телосложения или ошеломлена до конца вашего следующего хода."),
@@ -139,8 +137,8 @@ export const CLASSES: Record<string, ClassRules> = {
         f("Воровской жаргон (Thieves' Cant)", "Тайный язык и знаки плутов."),
       ], choices: ["Два навыка для Компетентности"] },
       2: { features: [f("Хитрое действие (Cunning Action)", "Рывок, Отход или Засада бонусным действием.")] },
-      3: { features: [f("Архетип плута (Roguish Archetype)", "Подкласс плута. Скрытая атака увеличивается до 2к6.")], choices: ["Архетип (подкласс) и его умения 3-го уровня"] },
-      4: { choices: [ASI] },
+      3: { features: [f("Скрытая атака 2к6 (Sneak Attack)", "Кость скрытой атаки растёт до 2к6.")], choices: [] },
+      4: { choices: [] },
       5: { features: [f("Невероятное уклонение (Uncanny Dodge)", "Реакцией уменьшить вдвое урон от атаки видимого врага. Скрытая атака увеличивается до 3к6.")] },
     },
   },
@@ -153,10 +151,9 @@ export const CLASSES: Record<string, ClassRules> = {
       ], choices: ["2 заговора и подготовленные заклинания"], slots: [2] },
       2: { features: [f("Инфузирование предмета (Infuse Item)", "Известны 4 инфузии, одновременно действуют не более 2.")], choices: ["4 известные инфузии"], slots: [2] },
       3: { features: [
-        f("Специализация изобретателя (Artificer Specialist)", "Подкласс изобретателя."),
         f("Нужный инструмент (The Right Tool for the Job)", "За 1 час работы создать нужный набор ремесленных инструментов."),
-      ], choices: ["Специализация (подкласс) и её умения 3-го уровня"], slots: [3] },
-      4: { choices: [ASI], slots: [3] },
+      ], choices: [], slots: [3] },
+      4: { choices: [], slots: [3] },
       5: { choices: ["Умение специализации 5-го уровня"], slots: [4, 2] },
     },
   },
@@ -166,7 +163,7 @@ export const CLASSES: Record<string, ClassRules> = {
       1: { features: [f("Использование заклинаний (Spellcasting)", "Базовая характеристика: Мудрость.")], choices: ["3 заговора и подготовленные заклинания"], slots: [2] },
       2: { features: [f("Божественный канал (Channel Divinity)", "Изгнание нежити или вариант домена.")], choices: ["Умение домена 2-го уровня"], pools: [{ name: "Божественный канал", max: 1, recharge: "short" }], slots: [3] },
       3: { slots: [4, 2] },
-      4: { choices: [ASI, "Ещё 1 заговор"], slots: [4, 3] },
+      4: { choices: ["Ещё 1 заговор"], slots: [4, 3] },
       5: { features: [f("Уничтожение нежити (Destroy Undead)", "Изгнанная нежить с опасностью 1/2 и ниже уничтожается.")], slots: [4, 3, 2] },
     },
   },
@@ -186,15 +183,40 @@ const PEACE: Record<number, Step> = {
   5: { pools: [{ name: "Ободряющая связь", max: 3, recharge: "long" }] },
 };
 
-export function step(classKey: string | null, subclass: string | null, level: number): Required<Step> | null {
-  const base = classKey ? CLASSES[classKey]?.levels[level] : undefined;
-  if (!base) return null;
+/** Заклинания, которые класс выбирает сам: круг и сколько. Ячейки и подготовка — из таблицы уровней. */
+const LEARN: Record<string, Record<number, { count: number; level: number }>> = {
+  ranger: { 2: { count: 2, level: 1 }, 3: { count: 1, level: 1 }, 5: { count: 1, level: 2 } },
+};
+/** Варианты, которых нет в таблице уровней. */
+const EXTRA_OPTIONS: Record<string, Record<number, Option[]>> = { ranger: { 2: [FIGHTING_STYLE] } };
+/** Уровни, на которых любой герой получает увеличение характеристик или черту. */
+export const ASI_LEVELS = [4, 8, 12, 16, 19];
+
+export function findSubclass(classKey: string, name: string | null | undefined): SubDef | undefined {
+  if (!name) return undefined;
+  const list = SUBCLASSES[classKey] ?? [];
+  return list.find((s) => s.name === name) ?? (/мира/i.test(name) ? list.find((s) => s.name === "Домен Мира") : undefined);
+}
+
+export type Learn = { count: number; level: number; names: string[] };
+export type Picks = { subclass?: string; options?: Record<string, string>; learn?: string[] };
+
+export type StepFull = { features: Feature[]; choices: string[]; pools: Pool[]; slots: number[]; options: Option[]; learn: Learn | null };
+
+export function step(classKey: string | null, subclass: string | null, level: number): StepFull | null {
+  const cls = classKey ? CLASSES[classKey] : undefined;
+  const base = cls?.levels[level];
+  if (!classKey || !cls || !base) return null;
+  const sub = findSubclass(classKey, subclass)?.levels[level];
   const peace = classKey === "cleric" && /мира/i.test(subclass ?? "") ? PEACE[level] : undefined;
+  const learn = LEARN[classKey]?.[level];
   return {
-    features: [...(base.features ?? []), ...(peace?.features ?? [])],
+    features: [...(base.features ?? []), ...(sub?.features ?? []), ...(peace?.features ?? [])],
     choices: [...(base.choices ?? []).filter((c) => !(peace?.features && c.startsWith("Умение домена"))), ...(peace?.choices ?? [])],
     pools: [...(base.pools ?? []), ...(peace?.pools ?? [])],
     slots: base.slots ?? [],
+    options: [...(EXTRA_OPTIONS[classKey]?.[level] ?? []), ...(sub?.options ?? [])],
+    learn: learn ? { ...learn, names: CLASS_SPELLS[classKey]?.[learn.level] ?? [] } : null,
   };
 }
 
@@ -210,6 +232,14 @@ export type LevelUp = {
   features: Feature[];
   pools: (Pool & { slotLevel: number | null })[];
   choices: string[];
+  /** Варианты внутри умений (боевой стиль, добыча охотника и т.п.). */
+  options: Option[];
+  /** Новые известные заклинания этого уровня. */
+  learn: Learn | null;
+  /** Увеличение характеристик или черта на этом уровне. */
+  asi: boolean;
+  /** Подкласс выбирается на этом уровне: список названий, из которого выбрать. */
+  subclassChoice: string[] | null;
   known: boolean;
 };
 
@@ -222,6 +252,8 @@ export function proposeLevelUp(c: {
   const con = c.con === null ? null : mod(c.con);
   const avg = c.hit_die ? c.hit_die / 2 + 1 : null;
   const hpGain = con === null || avg === null ? null : Math.max(1, avg + con) + tough;
+  const subLevel = c.class_key ? SUBCLASS_LEVEL[c.class_key] : undefined;
+  const needsSub = !!c.class_key && subLevel !== undefined && to >= subLevel && !c.subclass;
   return {
     from: c.level, to, hpGain,
     hpHow: hpGain === null
@@ -234,6 +266,38 @@ export function proposeLevelUp(c: {
       ...(s?.slots ?? []).map((max, i) => ({ name: slotName(i + 1), max, recharge: "long" as const, slotLevel: i + 1 })),
     ],
     choices: s?.choices ?? [],
+    options: s?.options ?? [],
+    learn: s?.learn ?? null,
+    asi: ASI_LEVELS.includes(to),
+    subclassChoice: needsSub ? SUBCLASSES[c.class_key!].map((x) => x.name) : null,
     known: s !== null,
   };
+}
+
+/** Проверяет выбор игрока или Мастера. Возвращает текст ошибки или null. */
+export function checkPicks(up: LevelUp, p: Picks): string | null {
+  if (p.subclass) {
+    if (!up.subclassChoice) return "Подкласс на этом уровне не выбирается";
+    if (!up.subclassChoice.includes(p.subclass)) return "Такого подкласса нет в справочнике";
+  }
+  for (const [k, v] of Object.entries(p.options ?? {})) {
+    const group = up.options[Number(k)];
+    if (!group || !group.options[Number(v)]) return "Вариант умения не найден";
+  }
+  const learn = p.learn ?? [];
+  if (learn.length && !up.learn) return "На этом уровне новых заклинаний нет";
+  if (up.learn && learn.length > up.learn.count) return `Можно выбрать заклинаний: ${up.learn.count}`;
+  for (const n of learn) if (!up.learn?.names.includes(n)) return `«${n}» нет в списке для этого уровня`;
+  if (new Set(learn).size !== learn.length) return "Заклинания не должны повторяться";
+  return null;
+}
+
+/** Текст умения из справочника: по точному названию или по названию варианта («Добыча охотника: …»). */
+export function featureBody(name: string): string {
+  const all: Feat[] = [];
+  for (const c of Object.values(CLASSES)) for (const l of Object.values(c.levels)) all.push(...(l.features ?? []));
+  for (const l of Object.values(PEACE)) all.push(...(l.features ?? []));
+  all.push(...subclassFeatures());
+  const hit = all.find((x) => x.name === name) ?? (name.includes(": ") ? all.find((x) => x.name === name.split(": ").slice(1).join(": ")) : undefined);
+  return hit?.body ?? "";
 }

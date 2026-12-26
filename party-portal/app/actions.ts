@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { getDb, type Tx } from "@/lib/db";
 import { ENTITIES, HERO_FIELDS, REQUEST_FIELDS, SHARE_FIELDS, STAT_FIELDS, type Entity } from "@/lib/entities";
 import { humanError, parseFields, parseImage, UserError } from "@/lib/parse";
-import { ABILITY_KEYS, proposeLevelUp, SKILL_KEYS } from "@/lib/rules";
+import { ABILITY_KEYS, checkPicks, proposeLevelUp, SKILL_KEYS, type LevelUp, type Picks } from "@/lib/rules";
+import { spellDef } from "@/lib/compendium";
 import { FOE_PRESETS } from "@/lib/foes";
 import { newKey } from "@/lib/keys";
 import { fromBundle, seed, type Source } from "@/lib/seed";
@@ -173,6 +174,13 @@ export async function saveHero(_: State, form: FormData) {
   });
 }
 
+/** Выбор с формы повышения: подкласс, варианты умений, заклинания. */
+function picksFrom(form: FormData, up: LevelUp): Picks {
+  const options: Record<string, string> = {};
+  up.options.forEach((_, i) => { const v = str(form, `option_${i}`); if (v !== "") options[String(i)] = v; });
+  return { subclass: str(form, "subclass") || undefined, options, learn: form.getAll("learn").map(String).filter(Boolean) };
+}
+
 export async function applyLevelUp(_: State, form: FormData): Promise<State> {
   const slug = str(form, "slug");
   const res = await asGm(async (t) => {
@@ -180,10 +188,20 @@ export async function applyLevelUp(_: State, form: FormData): Promise<State> {
     if (!c) throw new UserError("Персонаж не найден");
     if (c.level !== Number(str(form, "from"))) throw new UserError("Уровень уже изменился: обновите страницу");
     if (c.level >= 20) throw new UserError("Это максимальный уровень");
-    const up = proposeLevelUp(c as any);
+    const subclass = str(form, "subclass") || null;
+    const up = proposeLevelUp({ ...c, subclass: subclass ?? c.subclass } as any);
+    if (up.subclassChoice && !subclass) throw new UserError("Выберите подкласс");
+    const picks = picksFrom(form, up);
+    const bad = checkPicks(up, picks);
+    if (bad) throw new UserError(bad);
+    if (picks.learn?.length) {
+      const have = (await t.q<{ name: string }>("select name from portal.spells where character_id = $1", [c.id])).map((x) => x.name);
+      const dup = picks.learn.find((n) => have.includes(n));
+      if (dup) throw new UserError(`«${dup}» уже есть в листе`);
+    }
     await reason(t, `Повышение до ${up.to}-го уровня`);
     const char: Record<string, unknown> = { level: up.to };
-    if (str(form, "subclass")) char.subclass = str(form, "subclass").slice(0, 100);
+    if (subclass) char.subclass = subclass.slice(0, 100);
     await update(t, "characters", "id", c.id, char);
 
     const stats: Record<string, unknown> = { prof_bonus: up.prof };
@@ -202,6 +220,15 @@ export async function applyLevelUp(_: State, form: FormData): Promise<State> {
 
     for (const [i, f] of up.features.entries()) if (form.get(`feature_${i}`) === "on")
       await insert(t, "features", { character_id: c.id, name: f.name, body: f.body, level: up.to, origin: "class" });
+    for (const [i, g] of up.options.entries()) {
+      const v = picks.options?.[String(i)];
+      const opt = v === undefined ? undefined : g.options[Number(v)];
+      await insert(t, "features", { character_id: c.id, name: opt ? `${g.label}: ${opt.name}` : g.label, body: opt ? opt.body : "Выбор ещё не сделан", level: up.to, origin: "class", confirmed: !!opt, sort: 40 + i });
+    }
+    for (const n of picks.learn ?? []) {
+      const def = spellDef(n);
+      await insert(t, "spells", { character_id: c.id, name: n, level: up.learn!.level, body: def?.body ?? "", confirmed: true });
+    }
     for (const [i, choice] of up.choices.entries()) {
       const picked = str(form, `choice_${i}`);
       await insert(t, "features", { character_id: c.id, name: choice, body: picked || "Выбор ещё не сделан", level: up.to, origin: "class", confirmed: !!picked, sort: 50 + i });
@@ -215,6 +242,33 @@ export async function applyLevelUp(_: State, form: FormData): Promise<State> {
   });
   if (res?.ok) redirect(`${await base()}/hero/${slug}`);
   return res;
+}
+
+/** Игрок отправляет выбор на повышение: Мастер проверит и подтвердит. Сам уровень не меняется. */
+export async function requestLevelUp(_: State, form: FormData): Promise<State> {
+  const id = str(form, "id");
+  const picks: Picks = {};
+  const asi: Record<string, number> = {};
+  for (const k of ABILITY_KEYS) if (str(form, `new_${k}`)) asi[k] = Number(str(form, `new_${k}`));
+  const payload = { subclass: str(form, "subclass") || null, options: {} as Record<string, string>, learn: form.getAll("learn").map(String).filter(Boolean), asi };
+  return run(async (t) => {
+    const [c] = await t.q("select c.*, s.con, s.hit_die from portal.characters c join portal.character_stats s on s.character_id = c.id where c.id = $1::uuid", [id]);
+    if (!c) throw new UserError("Персонаж не найден");
+    const up = proposeLevelUp({ ...c, subclass: payload.subclass ?? c.subclass } as any);
+    for (const [i] of up.options.entries()) { const v = str(form, `option_${i}`); if (v !== "") payload.options[String(i)] = v; }
+    Object.assign(picks, { subclass: payload.subclass ?? undefined, options: payload.options, learn: payload.learn });
+    const bad = checkPicks(up, picks);
+    if (bad) throw new UserError(bad);
+    if (up.subclassChoice && !payload.subclass) throw new UserError("Выберите подкласс");
+    if (up.options.some((_, i) => !payload.options[String(i)])) throw new UserError("Выберите вариант в каждом умении");
+    if (up.learn && up.learn.names.length && payload.learn.length !== up.learn.count) throw new UserError(`Выберите заклинаний: ${up.learn.count}`);
+    if (payload.learn.length) {
+      const have = (await t.q<{ name: string }>("select name from portal.spells where character_id = $1", [c.id])).map((x) => x.name);
+      const dup = payload.learn.find((n) => have.includes(n));
+      if (dup) throw new UserError(`«${dup}» уже есть в листе`);
+    }
+    await t.q("select portal.request_level_up($1::uuid, $2::jsonb, $3)", [id, JSON.stringify(payload), str(form, "message")]);
+  }, "Запрос отправлен Мастеру");
 }
 
 export async function resolveRequest(_: State, form: FormData) {

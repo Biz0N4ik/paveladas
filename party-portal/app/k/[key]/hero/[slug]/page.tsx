@@ -1,7 +1,7 @@
 import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { Conditions, CancelRequest, HpPanel, Inspiration, ItemUse, LevelRequest, NoteForm, RequestForm, Resources, Rest, PayHp } from "@/components/play";
+import { Conditions, CancelRequest, HpPanel, Inspiration, ItemUse, NoteForm, RequestForm, Resources, Rest, PayHp } from "@/components/play";
 import { History } from "@/components/history";
 import { LevelDiff } from "@/components/level";
 import { Markdown, NotSet, Picture, Portrait, Unconfirmed, day, when } from "@/components/ui";
@@ -100,7 +100,7 @@ export default async function HeroPage({ params, searchParams }: { params: Promi
     {tab === "log" && <>
       {!gm && c.level < 20 && <Block title={`Следующий уровень: ${c.level + 1}`}>
         <details className="fold"><summary>Что изменится</summary><LevelDiff h={h} up={proposeLevelUp({ ...c, con: s.con, hit_die: s.hit_die })} /></details>
-        {reqs.some((r) => r.kind === "level_up" && r.status === "pending") ? <p className="note">Запрос на повышение отправлен. Уровень изменится, когда его подтвердит Мастер.</p> : <LevelRequest id={c.id} />}</Block>}
+        {reqs.some((r) => r.kind === "level_up" && r.status === "pending") ? <p className="note">Запрос на повышение отправлен. Уровень изменится, когда его подтвердит Мастер.</p> : <Link className="btn btn-main" href={`/hero/${slug}/level`}>Повысить уровень</Link>}</Block>}
       {!gm && <Block title="Попросить изменить лист"><RequestForm id={c.id} /></Block>}
       {reqs.length > 0 && <Block title="Запросы"><ul className="plain">{reqs.map((r) => <li key={r.id} className="req"><div><strong>{r.kind === "level_up" ? "Повышение уровня" : `${REQUEST_FIELDS[r.field!]}${r.value ? `: ${r.value}` : ""}`}</strong> <span className={`tag tag-${r.status}`}>{STATUS[r.status]}</span>{r.message && <p>{r.message}</p>}{r.gm_comment && <p>Мастер: {r.gm_comment}</p>}<small className="soft">{when(r.created_at)}</small></div>{!gm && r.status === "pending" && <CancelRequest id={r.id} />}</li>)}</ul></Block>}
       <Block title="Что менялось"><History list={log} gm={gm} /></Block>
