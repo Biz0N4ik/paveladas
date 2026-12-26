@@ -264,3 +264,12 @@ button.piece:focus-visible .piece-disc { outline: 3px solid #e8c77a; outline-off
 .check-col { align-items: flex-start; min-height: 0; padding: 4px 0; }
 .check-col > span { display: grid; gap: 2px; }
 .check-col input[type=radio] { margin-top: 4px; }
+
+/* Противники на главной Мастера */
+.section-head { margin: 1.6rem 0 0.6rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; }
+.foe-attacks { margin: 0.6rem 0; }
+.foe-attacks li { display: flex; flex-wrap: wrap; gap: 0.2rem 0.5rem; align-items: baseline; padding: 0.25rem 0; }
+.foe-bonus { font-weight: 800; color: var(--wine); }
+.foe-notes { margin-top: 0.4rem; }
+
+.foe-head { display: flex; gap: 0.8rem; align-items: center; }

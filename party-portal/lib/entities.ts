@@ -8,7 +8,7 @@ const body = (label = "Описание"): Field => ({ key: "body", label, type:
 const visibility: Field = { key: "visibility", label: "Кто видит", type: "visibility" };
 
 type Def = { one: string; perHero: boolean; title: string; fields: Field[] };
-export type Entity = "attacks" | "features" | "spells" | "resources" | "inventory" | "campaign_entries" | "quests" | "npcs" | "gm_secrets" | "homebrew_rules" | "comics" | "comic_panels";
+export type Entity = "attacks" | "features" | "spells" | "resources" | "inventory" | "campaign_entries" | "quests" | "npcs" | "gm_secrets" | "homebrew_rules" | "comics" | "comic_panels" | "foes";
 export const ENTITIES: Record<Entity, Def> = {
   attacks: { one: "атаку", perHero: true, title: "name", fields: [
     { key: "name", label: "Название", type: "text", required: true }, { key: "to_hit", label: "Бонус атаки", type: "text", hint: "+5" },
@@ -50,6 +50,15 @@ export const ENTITIES: Record<Entity, Def> = {
     { key: "sort", label: "Номер кадра", type: "int", min: 0, max: 999, def: 0, hint: "0: обложка" }, { key: "wide", label: "Во всю ширину", type: "check" },
     { key: "body", label: "Текст в кадре", type: "area", hint: "Каждая строка отдельно. Реплика: «— Имя: Привет!». Локация: «@ Город | где это». Стрелка в конце: «< To Be Continued». Положение: «[низ право]» в начале строки" },
     { key: "sketch", label: "Что нарисовать", type: "area", def: "", hint: "видите только вы" }, { key: "image", label: "Картинка", type: "image" } ] },
+  foes: { one: "противника", perHero: false, title: "name", fields: [
+    { key: "name", label: "Название", type: "text", required: true, wide: true },
+    { key: "hp_max", label: "Максимум хитов", type: "int", min: 1, max: 999, required: true },
+    { key: "ac", label: "КД", type: "int", min: 0, max: 40 },
+    { key: "initiative", label: "Инициатива, бонус", type: "int", min: -10, max: 20 },
+    { key: "speed", label: "Скорость", type: "text", hint: "30 фт.", def: "" },
+    { key: "attacks", label: "Атаки", type: "area", hint: "По одной в строке: название | бонус | урон. Например: Коготь | +4 | 1к6+2 рубящий", def: "" },
+    { key: "notes", label: "Заметки", type: "area", hint: "Способности, сопротивления, тактика", def: "" },
+    { key: "image", label: "Картинка", type: "image" } ] },
 };
 
 export const HERO_FIELDS: Field[] = [

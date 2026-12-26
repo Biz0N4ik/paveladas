@@ -121,6 +121,11 @@ export async function saveRow(_: State, form: FormData): Promise<State> {
   const def = ENTITIES[entity];
   return asGm(async (t) => {
     const row = parseFields(def.fields, form);
+    if (entity === "foes") {
+      // Новый противник открывается с полными хитами; при уменьшении максимума текущие хиты не выше максимума
+      if (id) row.hp_current = Math.min(Number((await t.q("select hp_current from portal.foes where id = $1", [id]))[0]?.hp_current ?? 0), Number(row.hp_max));
+      else row.hp_current = row.hp_max;
+    }
     if (entity === "resources") {
       if (id) row.used = Math.min(Number(row.max), (await t.q("select used from portal.resources where id = $1", [id]))[0]?.used ?? 0);
       if (row.kind === "pool") row.slot_level = null;
@@ -441,6 +446,12 @@ export async function closeScreen(userId: string): Promise<State> {
 // ───────── Бой: только Мастер, правила проверяет база (функции battle_*) ─────────
 
 const UUID = /^[0-9a-f-]{36}$/;
+
+/** Урон или лечение противнику: хиты не опускаются ниже нуля и не поднимаются выше максимума. */
+export async function changeFoeHp(id: string, delta: number): Promise<State> {
+  if (!UUID.test(id) || !Number.isInteger(delta) || Math.abs(delta) > 999) return { error: "Неверное значение" };
+  return asGm((t) => t.q("update portal.foes set hp_current = greatest(0, least(hp_max, hp_current + $2)) where id = $1", [id, delta]), delta < 0 ? "Урон записан" : "Лечение записано");
+}
 
 /** Новое поле или правка названия, размера и карты. */
 export async function saveBattle(_: State, form: FormData): Promise<State> {
