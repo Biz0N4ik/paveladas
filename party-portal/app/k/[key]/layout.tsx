@@ -2,9 +2,11 @@ import Link from "@/components/link";
 import { importCampaign } from "@/app/actions";
 import { ActionForm, AutoRefresh } from "@/components/forms";
 import { Nav } from "@/components/nav";
-import { query, requireMember } from "@/lib/session";
+import { currentUser, query, requireMember } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  // Экран получает только свою страницу, без шапки и навигации: все остальные страницы для него закрыты.
+  if ((await currentUser())?.role === "screen") return <>{children}</>;
   const user = await requireMember();
   const gm = user.role === "gm";
   const [title, pending] = await query(async (t) => [

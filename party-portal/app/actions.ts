@@ -9,6 +9,8 @@ import { newKey } from "@/lib/keys";
 import { fromBundle, seed, type Source } from "@/lib/seed";
 import { base, requireMember } from "@/lib/session";
 
+const SCREEN_KINDS = ["blank", "hero", "npc", "entry", "media"];
+
 export type State = { ok?: string; error?: string } | null;
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -277,6 +279,32 @@ export async function saveCampaign(_: State, form: FormData) {
     if (nextGame && !/^\d{4}-\d{2}-\d{2}$/.test(nextGame)) throw new UserError("Неверная дата");
     await t.q("update portal.campaign set title = $1, subtitle = $2, progression = $3, next_game = $4::date", [title.slice(0, 200), str(form, "subtitle").slice(0, 200), progression === "xp" ? "xp" : "milestone", nextGame || null]);
   });
+}
+
+// ───────── Экран для телевизора ─────────
+
+/** Показать на экране героя, NPC, запись или картинку; blank — погасить. Экран сам достаёт только это. */
+export async function showOnScreen(kind: string, ref?: string): Promise<State> {
+  if (!SCREEN_KINDS.includes(kind)) return { error: "Неизвестный тип" };
+  if (kind !== "blank" && !/^[0-9a-f-]{36}$/.test(ref ?? "")) return { error: "Не выбрано, что показать" };
+  return asGm((t) => t.q("update portal.screen set kind = $1, ref = $2, updated_at = now() where id", [kind, kind === "blank" ? null : ref]), kind === "blank" ? "Экран погашен" : "Показано на экране");
+}
+
+/** Новая ссылка для телевизора. Экранов может быть несколько (например, два телевизора). */
+export async function addScreen(): Promise<State> {
+  return asGm(async (t) => {
+    const { user_id } = await insert(t, "profiles", { display_name: "Экран", role: "screen" });
+    await insert(t, "links", { user_id, key: newKey() });
+  }, "Ссылка для экрана создана");
+}
+
+/** Закрыть ссылку экрана: она перестаёт открываться. */
+export async function closeScreen(userId: string): Promise<State> {
+  return asGm(async (t) => {
+    const [p] = await t.q("select role from portal.profiles where user_id = $1", [userId]);
+    if (p?.role !== "screen") throw new UserError("Это не ссылка для экрана");
+    await update(t, "profiles", "user_id", userId, { role: "off" });
+  }, "Ссылка закрыта");
 }
 
 export async function revertBatch(batch: string) {

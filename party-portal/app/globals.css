@@ -183,3 +183,31 @@ fieldset { border: 0; padding: 0; min-width: 0; display: grid; gap: 8px; } legen
   .comic { grid-template-columns: 1fr 1fr; gap: 14px; } .cell-cover, .cell-wide { grid-column: 1 / -1; } .cell-cover { width: min(100%, 500px); justify-self: center; } .say p { font-size: 1.05rem; } .panel-wide .say p { max-width: 56%; font-size: 1.15rem; } .panel-wide .say .end { font-size: 1.75rem; }
 }
 .portrait-link { flex: none; align-self: flex-start; }
+
+/* Экран для телевизора: во весь экран, крупный текст, без прокрутки */
+.tv { position: fixed; inset: 0; z-index: 50; overflow: hidden; display: grid; place-items: center; padding: 3vmin; background: radial-gradient(ellipse at center, #2a221c 0%, #120f0d 75%); color: #f3e9d2; font-size: clamp(16px, 2.4vmin, 34px); }
+.tv h1 { margin: 0; font-size: 3.2em; line-height: 1.05; color: #f3e9d2; }
+.tv img { display: block; }
+.tv-sub { margin: 0.3em 0 0; color: #d9c79a; font-size: 1.1em; }
+.tv-blank { text-align: center; } .tv-blank h1 { color: #c9a45c; }
+.tv-hero, .tv-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4vmin; align-items: center; width: 100%; height: 100%; }
+.tv-art { max-width: 46vw; max-height: 90vh; width: auto; height: auto; object-fit: contain; border-radius: 6px; box-shadow: 0 0 6vmin #0008; }
+.tv-hp { margin-top: 3vmin; } .tv-hp span { font-size: 1.2em; font-weight: 700; } .tv-hp progress { display: block; width: 100%; height: 2.4vmin; margin-top: 1vmin; accent-color: #b5452f; }
+.tv-facts { display: flex; gap: 4vmin; margin: 3vmin 0 0; } .tv-facts dt { color: #c9a45c; font-size: 0.8em; } .tv-facts dd { margin: 0; font-size: 2.2em; font-weight: 700; }
+.tv-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 0.6em; margin: 2.5vmin 0 0; padding: 0; } .tv-chips li { border: 1px solid #c9a45c; border-radius: 999px; padding: 0.2em 0.8em; }
+.tv-entry:not(:has(.tv-media)) { grid-template-columns: minmax(0, 1fr); }
+.tv-media, .tv-full { max-width: 100%; max-height: 88vh; width: auto; height: auto; object-fit: contain; border-radius: 6px; }
+.tv-picture { width: 100%; height: 100%; display: grid; place-items: center; }
+.tv-text { min-width: 0; max-height: 92vh; overflow: hidden; }
+.tv-lead { font-size: 1.2em; margin: 0.6em 0; }
+.tv .prose { color: #efe4cc; font-size: 1em; } .tv .prose p { margin: 0.4em 0; } .tv .prose h3, .tv .prose h4 { color: #f3e9d2; font-size: 1.2em; margin: 0.8em 0 0.2em; }
+@media (max-width: 760px) {
+  .tv-hero, .tv-entry { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 46vh) minmax(0, 1fr); gap: 2vmin; }
+  .tv-art, .tv-media { max-width: 100%; max-height: 46vh; }
+  .tv h1 { font-size: 2.2em; }
+}
+.tv-control .row { margin-top: 0.5rem; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.pick { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 6px; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.pick-face { display: block; aspect-ratio: 4 / 3; border-radius: 4px; overflow: hidden; background: #0002; }
+.pick-face img { width: 100%; height: 100%; object-fit: cover; display: block; }

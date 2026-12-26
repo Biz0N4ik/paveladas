@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDb, type Tx } from "./db";
 
-export type User = { id: string; name: string; role: "player" | "gm"; slug: string | null };
+/** screen: ссылка телевизора. Она открывает только экран и не пускает в остальной кабинет. */
+export type User = { id: string; name: string; role: "player" | "gm" | "screen"; slug: string | null };
 
 /** Ключ из адреса /k/<ключ>/… Заголовок ставит только proxy.ts, присланный снаружи он стирает. */
 const key = async () => (await headers()).get("x-portal-key");
@@ -22,7 +23,16 @@ export const currentUser = cache(async (): Promise<User | null> => {
 });
 
 export async function requireMember(): Promise<User> {
-  return (await currentUser()) ?? notFound();
+  const user = await currentUser();
+  if (!user || user.role === "screen") notFound();
+  return user;
+}
+
+/** Экран для телевизора (и Мастер, чтобы проверить, как это выглядит). */
+export async function requireScreen(): Promise<User> {
+  const user = await currentUser();
+  if (!user || (user.role !== "screen" && user.role !== "gm")) notFound();
+  return user;
 }
 
 export async function requireGm(): Promise<User> {
