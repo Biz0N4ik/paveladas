@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { foeCreature, npcCreature, NPC_BY_ID, NPC_SELECT } from "../lib/creatures";
+import { cardsForTokens, foeCreature, npcCreature, NPC_BY_ID, NPC_SELECT } from "../lib/creatures";
 import { ABILITY_KEYS, FOE_PRESETS, presetRow, type Foe } from "../lib/foes";
 
 describe("готовые противники с полной карточкой", () => {
@@ -59,3 +59,31 @@ describe("карточка существа", () => {
     assert.match(NPC_BY_ID, /s\.attacks\b/);
   });
 });
+
+describe("карточки на поле боя", () => {
+  const wolf: Foe = { id: "f1", name: "Волк", ac: 13, hp_max: 11, hp_current: 7, initiative: 2, speed: "40 фт.", attacks: "", notes: "", media_id: null, on_table: false, str: 12, dex: 15, con: null, int: 3, wis: 12, cha: 6, saves: "", skills: "", senses: "", languages: "", spells: "", roleplay: "" };
+  const elder = { id: "n1", name: "Староста", role: "староста", place: null, body: "", media_id: null, on_table: true, ac: 11, initiative: 1, speed: "30 фт.", str: 10, dex: 12, con: 11, int: 13, wis: 14, cha: 12, saves: "", skills: "", senses: "", languages: "", attacks: "", traits: "", spells: "", roleplay: "" } as any;
+
+  test("фишка противника из списка получает его карточку с хитами", () => {
+    const cards = cardsForTokens([{ id: "t1", foe_id: "f1", npc_id: null }], [wolf], []);
+    assert.equal(cards.t1.kind, "Противник");
+    assert.deepEqual(cards.t1.hp, { cur: 7, max: 11 });
+  });
+
+  test("фишка NPC получает его карточку без хитов", () => {
+    const cards = cardsForTokens([{ id: "t2", foe_id: null, npc_id: "n1" }], [], [elder]);
+    assert.equal(cards.t2.kind, "староста");
+    assert.equal(cards.t2.hp, null);
+  });
+
+  test("героя и безымянного противника карточки не получают", () => {
+    const cards = cardsForTokens([{ id: "t3", foe_id: null, npc_id: null }], [wolf], [elder]);
+    assert.deepEqual(cards, {});
+  });
+
+  test("карточка удалённого противника не подставляется", () => {
+    const cards = cardsForTokens([{ id: "t4", foe_id: "gone", npc_id: null }], [wolf], []);
+    assert.equal(cards.t4, undefined);
+  });
+});
+

@@ -56,3 +56,20 @@ const NPC_FROM = "select n.*, s.str, s.dex, s.con, s.int, s.wis, s.cha, s.ac, s.
 export const NPC_SELECT = `${NPC_FROM} order by n.name`;
 /** Один NPC по id (параметр $1). */
 export const NPC_BY_ID = `${NPC_FROM} where n.id = $1`;
+
+/**
+ * Карточки для фишек на поле: у фишки противника или NPC полная карточка, у героя — свой лист, у безымянного противника карточки нет.
+ * Ключ — id фишки.
+ */
+export function cardsForTokens(tokens: { id: string; foe_id: string | null; npc_id: string | null }[], foes: Foe[], npcs: NpcRow[]): Record<string, Creature> {
+  const foeById = new Map(foes.map((f) => [f.id, f]));
+  const npcById = new Map(npcs.map((n) => [n.id, n]));
+  const out: Record<string, Creature> = {};
+  for (const t of tokens) {
+    const foe = t.foe_id ? foeById.get(t.foe_id) : undefined;
+    const npc = !foe && t.npc_id ? npcById.get(t.npc_id) : undefined;
+    if (foe) out[t.id] = foeCreature(foe);
+    else if (npc) out[t.id] = npcCreature(npc);
+  }
+  return out;
+}

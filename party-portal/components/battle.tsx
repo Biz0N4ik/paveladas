@@ -4,20 +4,25 @@ import { addBattleToken, deleteBattle, moveBattleToken, removeBattleToken, saveB
 import { ActButton, ActionForm, Message } from "@/components/forms";
 import { Board, type Piece } from "@/components/board";
 import { FOE_PRESETS } from "@/lib/foes";
+import type { Creature } from "@/lib/creatures";
+import { CreatureCard } from "@/components/creature";
 
 export type Battle = { id: string; title: string; cols: number; rows: number; media_id: string | null; focus_token: string | null; show_all: boolean };
 export type Option = { id: string; name: string };
 const IMAGE = "image/webp,image/jpeg,image/png,image/avif";
 
 /** Редактор поля для Мастера: выбрать фишку, переставить её клеткой или назначить цель. */
-export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle: Battle; pieces: Piece[]; heroes: Option[]; npcs: Option[]; onScreen: boolean }) {
+/** cards — полные карточки фишек противников и NPC (ключ — id фишки); у героев и безымянных противников их нет. */
+export function BattleBoard({ battle, pieces, cards, heroes, npcs, onScreen }: { battle: Battle; pieces: Piece[]; cards: Record<string, Creature>; heroes: Option[]; npcs: Option[]; onScreen: boolean }) {
   const [sel, setSel] = useState<string | null>(null);
+  const [showCard, setShowCard] = useState(false);
   const [aim, setAim] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
   const byId = new Map(pieces.map((p) => [p.id, p]));
   const chosen = sel ? byId.get(sel) ?? null : null;
   const focusOn = !!chosen && battle.focus_token === chosen.id;
+  const card = chosen ? cards[chosen.id] ?? null : null;
   const send = (act: () => Promise<State>) => start(async () => setError((await act())?.error ?? null));
 
   const onPiece = (id: string) => {
@@ -45,6 +50,8 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
       <ActButton act={() => showOnScreen("combat", battle.id)} className={onScreen ? "btn btn-main" : "btn"} confirm={onScreen ? undefined : "Точно показать поле на экране?"}>
         {onScreen ? "На экране" : "На экран"}
       </ActButton>
+      <button type="button" className={showCard && card ? "btn btn-main" : "btn"} aria-pressed={showCard && !!card} disabled={!card} title={card ? undefined : "У фишки нет карточки: выберите противника или NPC из списка"}
+        onClick={() => setShowCard(!showCard)}>Характеристики</button>
       <button type="button" className={aim ? "btn btn-main" : "btn"} aria-pressed={aim} disabled={!chosen} onClick={() => setAim(!aim)}>Выбрать цель</button>
       <button type="button" className={focusOn ? "btn btn-main" : "btn"} aria-pressed={focusOn} disabled={!chosen}
         onClick={() => chosen && send(() => setBattleFocus(battle.id, focusOn ? null : chosen.id))}>
@@ -54,6 +61,10 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
 
     <Board cols={battle.cols} rows={battle.rows} map={battle.media_id} pieces={pieces} selected={sel} onCell={onCell} onPiece={onPiece} label={`Поле: ${battle.title}`} maxVh={82} />
     <p className="battle-hint" aria-live="polite">{hint}</p>
+    {chosen && card && showCard && <section className="battle-card" aria-label={`Карточка: ${chosen.name}`}>
+      <div className="row"><button type="button" className="btn btn-quiet" onClick={() => setShowCard(false)}>Скрыть карточку</button></div>
+      <CreatureCard c={card} />
+    </section>}
     <Message state={error ? { error } : null} />
 
     <section className="sheet battle-below">

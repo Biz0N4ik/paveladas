@@ -276,6 +276,8 @@ button.piece:focus-visible .piece-disc { outline: 3px solid #e8c77a; outline-off
 
 /* Карточка существа (противник или NPC) на столе Мастера: слева характеристики, справа бой или характер */
 .creature-grid { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
+.battle-card { margin-top: 14px; max-width: 900px; }
+.battle-card > .row { margin-bottom: 8px; }
 .creature-mini-grid { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
 .creature-mini { display: flex; gap: 12px; align-items: center; padding: 10px 14px; background: var(--sheet); color: var(--ink); border: 2px solid var(--wine); border-radius: 6px; text-decoration: none; min-height: 64px; }
 .creature-mini:hover { background: var(--sheet-2); }
