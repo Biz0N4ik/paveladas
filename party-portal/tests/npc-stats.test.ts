@@ -60,3 +60,19 @@ describe("характеристики NPC", () => {
     await assert.rejects(as(GM, "insert into portal.npc_stats (npc_id, str) values ($1, 31)", [id]));
   });
 });
+
+describe("поля карточки существа", () => {
+  test("боевые поля и характер NPC видит только Мастер", async () => {
+    const [{ id }] = await as(GM, "insert into portal.npcs (name) values ('Трактирщик') returning id");
+    await as(GM, "insert into portal.npc_stats (npc_id, ac, speed, attacks, roleplay) values ($1, 12, '30 фт.', 'Дубинка | +2 | 1к4', 'Болтлив')", [id]);
+    assert.equal((await as(GM, "select roleplay from portal.npc_stats where npc_id = $1", [id]))[0].roleplay, "Болтлив");
+    for (const u of [MIRA, OKTAV, STRANGER]) assert.equal((await as(u, "select * from portal.npc_stats where npc_id = $1", [id])).length, 0);
+  });
+
+  test("у противника новые поля сохраняются как текст, а не как jsonb", async () => {
+    const [{ id }] = await as(GM, "insert into portal.foes (name, hp_max, hp_current, saves, skills, roleplay) values ('Скелет', 13, 13, 'Ловкость +4', 'Скрытность +6', 'Молчит') returning id");
+    const [row] = await as(GM, "select saves, skills, roleplay from portal.foes where id = $1", [id]);
+    assert.equal(row.saves, "Ловкость +4");
+    assert.equal(row.skills, "Скрытность +6");
+  });
+});

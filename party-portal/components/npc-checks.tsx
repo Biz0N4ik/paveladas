@@ -19,7 +19,8 @@ function d20() {
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
 
 /** Строка проверок под NPC: характеристики, спасброски, навыки и своя проверка. Видит только Мастер, броски нигде не сохраняются. */
-export function NpcChecks({ name, stats }: { name: string; stats: NpcStatValues }) {
+/** showAbilities=false — характеристики уже показаны в карточке, здесь только спасброски, навыки и своя проверка. */
+export function NpcChecks({ name, stats, showAbilities = true }: { name: string; stats: NpcStatValues; showAbilities?: boolean }) {
   const [mode, setMode] = useState<Mode>("normal");
   const [result, setResult] = useState<Result | null>(null);
   const [custom, setCustom] = useState("");
@@ -37,14 +38,14 @@ export function NpcChecks({ name, stats }: { name: string; stats: NpcStatValues 
 
   return (
     <div className="npc-checks" aria-label={`Проверки: ${name}`}>
-      {!hasAny && <p className="soft">Характеристики не указаны. Добавьте их в карточке NPC, чтобы бросать проверки.</p>}
-      <div className="row">
+      {!hasAny && <p className="soft">Характеристики не указаны. Внесите их в карточку, чтобы бросать проверки по ним.</p>}
+      {showAbilities && <div className="row">
         {ABILITIES.map(([k, title]) => stats[k] !== null && (
           <button key={k} type="button" className="btn btn-quiet" onClick={() => roll(`Проверка: ${title}`, abilityMod(stats[k] as number))}>
             {title} {stats[k]} ({signed(abilityMod(stats[k] as number))})
           </button>
         ))}
-      </div>
+      </div>}
       {saves.length > 0 && <div className="row"><span className="soft">Спасброски:</span>
         {saves.map((s) => <button key={s.name} type="button" className="btn btn-quiet" onClick={() => roll(`Спасбросок: ${s.name}`, s.bonus)}>{s.name} {signed(s.bonus)}</button>)}</div>}
       {skills.length > 0 && <div className="row"><span className="soft">Навыки:</span>

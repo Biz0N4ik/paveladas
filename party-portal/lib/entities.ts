@@ -9,16 +9,31 @@ const visibility: Field = { key: "visibility", label: "Кто видит", type:
 
 type Def = { one: string; perHero: boolean; title: string; fields: Field[] };
 export type Entity = "attacks" | "features" | "spells" | "resources" | "inventory" | "campaign_entries" | "quests" | "npcs" | "gm_secrets" | "homebrew_rules" | "comics" | "comic_panels" | "foes";
-/** Характеристики NPC для проверок. Хранятся в portal.npc_stats (только Мастер), в форме NPC — отдельной секцией. */
-export const NPC_STAT_KEYS = ["str", "dex", "con", "int", "wis", "cha", "saves", "skills"] as const;
-const NPC_STAT_FIELDS: Field[] = [
+/** Характеристики существа (противник или NPC). Пустое значение — «не указано». */
+export const NPC_STAT_KEYS = ["str", "dex", "con", "int", "wis", "cha", "ac", "initiative", "speed", "saves", "skills", "senses", "languages", "attacks", "traits", "spells", "roleplay"] as const;
+const ABILITY_FIELDS: Field[] = [
   { key: "str", label: "Сила", type: "int", min: 1, max: 30 }, { key: "dex", label: "Ловкость", type: "int", min: 1, max: 30 },
   { key: "con", label: "Телосложение", type: "int", min: 1, max: 30 }, { key: "int", label: "Интеллект", type: "int", min: 1, max: 30 },
   { key: "wis", label: "Мудрость", type: "int", min: 1, max: 30 }, { key: "cha", label: "Харизма", type: "int", min: 1, max: 30 },
-  { key: "saves", label: "Спасброски", type: "area", hint: "По одной строке: Ловкость +5. Пусто — не указаны", def: "" },
-  { key: "skills", label: "Навыки", type: "area", hint: "По одной строке: Скрытность +6. Пусто — не указаны", def: "" },
 ];
-
+const SAVES_SKILLS: Field[] = [
+  { key: "saves", label: "Спасброски", type: "area", hint: "По одной строке: Ловкость +5", def: "" },
+  { key: "skills", label: "Навыки", type: "area", hint: "По одной строке: Скрытность +6", def: "" },
+];
+const SENSES_LANGUAGES: Field[] = [
+  { key: "senses", label: "Чувства", type: "text", hint: "Например: тёмное зрение 60 фт., пассивное Восприятие 13", def: "", wide: true },
+  { key: "languages", label: "Языки", type: "text", def: "", wide: true },
+];
+const ATTACKS: Field = { key: "attacks", label: "Атаки", type: "area", hint: "По одной в строке: название | бонус | урон. Например: Коготь | +4 | 1к6+2 рубящий", def: "" };
+const SPELLS: Field = { key: "spells", label: "Заклинания", type: "area", hint: "По одной в строке. Например: Огненный снаряд — 3 круг, 3к6 огнём", def: "" };
+const ROLEPLAY: Field = { key: "roleplay", label: "Характер и отыгрыш", type: "area", hint: "Черты, идеалы, привязанности, слабости, манера речи, что он хочет", def: "", wide: true };
+const COMBAT_CARD: Field[] = [
+  { key: "ac", label: "КД", type: "int", min: 0, max: 40 }, { key: "initiative", label: "Инициатива, бонус", type: "int", min: -10, max: 30 },
+  { key: "speed", label: "Скорость", type: "text", hint: "30 фт.", def: "" },
+];
+/** Характеристики NPC: хранятся в portal.npc_stats (только Мастер), в форме NPC — отдельными полями. */
+const NPC_STAT_FIELDS: Field[] = [...COMBAT_CARD, ...ABILITY_FIELDS, ...SAVES_SKILLS, ...SENSES_LANGUAGES,
+  ATTACKS, { key: "traits", label: "Особенности", type: "area", hint: "Способности, сопротивления, уязвимости", def: "" }, SPELLS, ROLEPLAY];
 export const ENTITIES: Record<Entity, Def> = {
   attacks: { one: "атаку", perHero: true, title: "name", fields: [
     { key: "name", label: "Название", type: "text", required: true }, { key: "to_hit", label: "Бонус атаки", type: "text", hint: "+5" },
@@ -64,11 +79,8 @@ export const ENTITIES: Record<Entity, Def> = {
   foes: { one: "противника", perHero: false, title: "name", fields: [
     { key: "name", label: "Название", type: "text", required: true, wide: true },
     { key: "hp_max", label: "Максимум хитов", type: "int", min: 1, max: 999, required: true },
-    { key: "ac", label: "КД", type: "int", min: 0, max: 40 },
-    { key: "initiative", label: "Инициатива, бонус", type: "int", min: -10, max: 20 },
-    { key: "speed", label: "Скорость", type: "text", hint: "30 фт.", def: "" },
-    { key: "attacks", label: "Атаки", type: "area", hint: "По одной в строке: название | бонус | урон. Например: Коготь | +4 | 1к6+2 рубящий", def: "" },
-    { key: "notes", label: "Заметки", type: "area", hint: "Способности, сопротивления, тактика", def: "" },
+    ...COMBAT_CARD, ...ABILITY_FIELDS, ...SAVES_SKILLS, ...SENSES_LANGUAGES, ATTACKS,
+    { key: "notes", label: "Особенности", type: "area", hint: "Способности, сопротивления, уязвимости", def: "" }, SPELLS, ROLEPLAY,
     { key: "image", label: "Картинка", type: "image" } ] },
 };
 

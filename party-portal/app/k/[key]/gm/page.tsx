@@ -2,16 +2,18 @@ import Link from "@/components/link";
 import { Editor } from "@/components/forms";
 import { Conditions, HpPanel } from "@/components/play";
 import { Portrait } from "@/components/ui";
-import { FoeHp } from "@/components/foes";
-import { parseAttacks, type Foe } from "@/lib/foes";
+import { CreatureCard } from "@/components/creature";
+import { foeCreature, npcCreature, NPC_SELECT, type NpcRow } from "@/lib/creatures";
+import type { Foe } from "@/lib/foes";
 import type { Condition, Hero, Stats } from "@/lib/queries";
 import { mod, signed } from "@/lib/rules";
 import { query, requireGm } from "@/lib/session";
 
 export default async function Table() {
   await requireGm();
-  const { heroes, conds, pending, foes } = await query(async (t) => ({
-    foes: await t.q<Foe>("select id, name, ac, hp_max, hp_current, initiative, speed, attacks, notes, media_id from portal.foes order by sort, created_at"),
+  const { heroes, conds, pending, foes, npcs } = await query(async (t) => ({
+    foes: await t.q<Foe>("select * from portal.foes order by sort, created_at"),
+    npcs: await t.q<NpcRow>(NPC_SELECT),
     heroes: await t.q<Hero & Stats & { attacks: number; items: number }>(`select s.*, c.*, (select count(*)::int from portal.attacks a where a.character_id = c.id) as attacks,
       (select count(*)::int from portal.inventory i where i.character_id = c.id) as items from portal.characters c join portal.character_stats s on s.character_id = c.id order by c.sort`),
     conds: await t.q<Condition & { character_id: string }>("select character_id, key, level from portal.conditions order by key"),
@@ -36,16 +38,9 @@ export default async function Table() {
     })}</div>
     <h2 className="section-head">Противники <Link className="link" href="/gm/foes">Создать и править карточки</Link></h2>
     {foes.length === 0 && <p className="empty">Карточек противников пока нет. Создайте их на странице «Противники».</p>}
-    <div className="table-grid">{foes.map((f) => {
-      const attacks = parseAttacks(f.attacks);
-      return <section key={f.id} className="sheet mini foe-card">
-        <header><Portrait media={f.media_id} name={f.name} size="s" /><div><h2>{f.name}</h2>{(f.speed || f.initiative !== null) && <p className="soft">{[f.speed, f.initiative !== null && `инициатива ${signed(f.initiative)}`].filter(Boolean).join(" · ")}</p>}</div></header>
-        <FoeHp id={f.id} cur={f.hp_current} max={f.hp_max} />
-        <p className="foe-ac"><strong>КД {f.ac ?? "—"}</strong></p>
-        {attacks.length > 0 && <ul className="plain foe-attacks">{attacks.map((a, i) => <li key={i}><strong>{a.name}</strong>{a.bonus && <span className="foe-bonus">{a.bonus}</span>}{a.damage && <span className="soft"> {a.damage}</span>}</li>)}</ul>}
-        {f.notes && <p className="soft foe-notes">{f.notes}</p>}
-        <div className="row"><Link className="btn" href="/gm/foes">Править карточку</Link></div>
-      </section>;
-    })}</div>
+    <div className="creature-grid">{foes.map((f) => <CreatureCard key={f.id} c={foeCreature(f)} />)}</div>
+    <h2 className="section-head">NPC <Link className="link" href="/story?tab=npcs">Все NPC и добавление</Link></h2>
+    {npcs.length === 0 && <p className="empty">NPC пока нет. Добавьте их во вкладке «NPC» в Хронике.</p>}
+    <div className="creature-grid">{npcs.map((n) => <CreatureCard key={n.id} c={npcCreature(n)} />)}</div>
   </>;
 }

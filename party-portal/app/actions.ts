@@ -6,7 +6,7 @@ import { ENTITIES, HERO_FIELDS, NPC_STAT_KEYS, REQUEST_FIELDS, SHARE_FIELDS, STA
 import { humanError, parseFields, parseImage, UserError } from "@/lib/parse";
 import { ABILITY_KEYS, pickErrors, proposeLevelUp, SKILL_KEYS, type LevelUp, type Picks } from "@/lib/rules";
 import { infusionDef, spellDef } from "@/lib/compendium";
-import { parseBonuses, presetByName } from "@/lib/foes";
+import { parseBonuses, presetByName, presetRow } from "@/lib/foes";
 import { newKey } from "@/lib/keys";
 import { fromBundle, seed, type Source } from "@/lib/seed";
 import { base, requireMember } from "@/lib/session";
@@ -30,16 +30,17 @@ async function run(fn: (t: Tx) => Promise<unknown>, ok = "Сохранено", g
 }
 const asGm = (fn: (t: Tx) => Promise<unknown>, ok?: string) => run(fn, ok, true);
 
+// saves и skills — jsonb только у листа героя; у противников и NPC это текст по строкам
 const JSONB = new Set(["saves", "skills"]);
-const cast = (k: string, i: number) => (JSONB.has(k) ? `$${i}::text::jsonb` : `$${i}`);
+const cast = (table: string, k: string, i: number) => (table === "character_stats" && JSONB.has(k) ? `$${i}::text::jsonb` : `$${i}`);
 async function insert(t: Tx, table: string, row: Record<string, unknown>) {
   const keys = Object.keys(row);
-  const [r] = await t.q(`insert into portal.${table} (${keys.join(", ")}) values (${keys.map((k, i) => cast(k, i + 1)).join(", ")}) returning *`, keys.map((k) => row[k]));
+  const [r] = await t.q(`insert into portal.${table} (${keys.join(", ")}) values (${keys.map((k, i) => cast(table, k, i + 1)).join(", ")}) returning *`, keys.map((k) => row[k]));
   return r;
 }
 async function update(t: Tx, table: string, pk: string, id: string, row: Record<string, unknown>) {
   const keys = Object.keys(row);
-  const [r] = await t.q(`update portal.${table} set ${keys.map((k, i) => `${k} = ${cast(k, i + 1)}`).join(", ")} where ${pk} = $${keys.length + 1} returning *`, [...keys.map((k) => row[k]), id]);
+  const [r] = await t.q(`update portal.${table} set ${keys.map((k, i) => `${k} = ${cast(table, k, i + 1)}`).join(", ")} where ${pk} = $${keys.length + 1} returning *`, [...keys.map((k) => row[k]), id]);
   if (!r) throw new UserError("Запись не найдена: возможно, её уже удалили");
   return r;
 }
@@ -532,7 +533,7 @@ export async function addFoePreset(_: State, form: FormData): Promise<State> {
   const p = presetByName(str(form, "preset"));
   if (!p) return { error: "Нет такого противника" };
   return asGm(async (t) => {
-    await insert(t, "foes", { name: p.name, ac: p.ac, hp_max: p.hp, hp_current: p.hp, initiative: p.initiative, speed: p.speed, attacks: p.attacks, notes: p.notes });
+    await insert(t, "foes", presetRow(p));
   }, "Противник добавлен");
 }
 
@@ -553,7 +554,7 @@ export async function addBattleToken(_: State, form: FormData): Promise<State> {
     const [r] = await t.q("select portal.battle_add_token($1, $2, $3, $4, $5) as id", [battle, side, kind === "hero" ? ref : null, kind === "npc" ? ref : null, label]);
     if (preset) {
       // Карточка создаётся вместе с фишкой: хиты и атаки видны Мастеру на поле
-      const foe = await insert(t, "foes", { name: preset.name, ac: preset.ac, hp_max: preset.hp, hp_current: preset.hp, initiative: preset.initiative, speed: preset.speed, attacks: preset.attacks, notes: preset.notes });
+      const foe = await insert(t, "foes", presetRow(preset));
       await t.q("update portal.battle_tokens set foe_id = $2 where id = $1", [r.id, foe.id]);
     }
     const image = await parseImage(form, "token_image");
