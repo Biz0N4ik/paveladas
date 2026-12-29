@@ -1,9 +1,8 @@
 import Link from "@/components/link";
 import { Conditions, HpPanel } from "@/components/play";
 import { Portrait } from "@/components/ui";
-import { setOnTable } from "@/app/actions";
-import { ActButton, Editor } from "@/components/forms";
-import { CreatureCard } from "@/components/creature";
+import { Editor } from "@/components/forms";
+import { CreatureMini } from "@/components/creature-mini";
 import { foeCreature, npcCreature, NPC_SELECT, type NpcRow } from "@/lib/creatures";
 import type { Foe } from "@/lib/foes";
 import type { Condition, Hero, Stats } from "@/lib/queries";
@@ -39,11 +38,9 @@ export default async function Table() {
     })}</div>
     <h2 className="section-head">Противники на столе <Link className="link" href="/gm/creatures">Библиотека и добавление</Link></h2>
     {foes.length === 0 && <p className="empty">На столе нет противников. Выведите их из библиотеки «Существа».</p>}
-    <div className="creature-grid">{foes.map((f) => <CreatureCard key={f.id} c={foeCreature(f)}
-      action={<ActButton act={setOnTable.bind(null, "foe", f.id, false)}>Убрать со стола</ActButton>} />)}</div>
+    <div className="creature-mini-grid">{foes.map((f) => <CreatureMini key={f.id} c={foeCreature(f)} href={`/gm/creatures/foe/${f.id}`} />)}</div>
     <h2 className="section-head">NPC на столе <Link className="link" href="/gm/creatures">Библиотека и добавление</Link></h2>
     {npcs.length === 0 && <p className="empty">На столе нет NPC. Выведите их из библиотеки «Существа».</p>}
-    <div className="creature-grid">{npcs.map((n) => <CreatureCard key={n.id} c={npcCreature(n)}
-      action={<ActButton act={setOnTable.bind(null, "npc", n.id, false)}>Убрать со стола</ActButton>} />)}</div>
+    <div className="creature-mini-grid">{npcs.map((n) => <CreatureMini key={n.id} c={npcCreature(n)} href={`/gm/creatures/npc/${n.id}`} />)}</div>
   </>;
 }

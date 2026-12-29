@@ -52,4 +52,7 @@ export function npcCreature(n: NpcRow): Creature {
 export const signedNum = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
 
 /** NPC вместе с характеристиками. Характеристики — только у Мастера (RLS на portal.npc_stats). */
-export const NPC_SELECT = "select n.*, s.str, s.dex, s.con, s.int, s.wis, s.cha, s.ac, s.initiative, s.speed, s.saves, s.skills, s.senses, s.languages, s.attacks, s.traits, s.spells, s.roleplay from portal.npcs n left join portal.npc_stats s on s.npc_id = n.id order by n.name";
+const NPC_FROM = "select n.*, s.str, s.dex, s.con, s.int, s.wis, s.cha, s.ac, s.initiative, s.speed, s.saves, s.skills, s.senses, s.languages, s.attacks, s.traits, s.spells, s.roleplay from portal.npcs n left join portal.npc_stats s on s.npc_id = n.id";
+export const NPC_SELECT = `${NPC_FROM} order by n.name`;
+/** Один NPC по id (параметр $1). */
+export const NPC_BY_ID = `${NPC_FROM} where n.id = $1`;

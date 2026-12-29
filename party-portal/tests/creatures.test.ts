@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { foeCreature, npcCreature, NPC_SELECT } from "../lib/creatures";
+import { foeCreature, npcCreature, NPC_BY_ID, NPC_SELECT } from "../lib/creatures";
 import { ABILITY_KEYS, FOE_PRESETS, presetRow, type Foe } from "../lib/foes";
 
 describe("готовые противники с полной карточкой", () => {
@@ -51,5 +51,11 @@ describe("карточка существа", () => {
   test("запрос NPC вытаскивает характеристики карточки только через левое соединение", () => {
     assert.match(NPC_SELECT, /left join portal\.npc_stats s on s\.npc_id = n\.id/);
     for (const k of ["ac", "initiative", "speed", "attacks", "traits", "roleplay"]) assert.match(NPC_SELECT, new RegExp(`s\\.${k}\\b`));
+  });
+
+  test("полная карточка NPC берётся по id с теми же характеристиками", () => {
+    assert.match(NPC_BY_ID, /where n\.id = \$1$/);
+    assert.match(NPC_BY_ID, /left join portal\.npc_stats s on s\.npc_id = n\.id/);
+    assert.match(NPC_BY_ID, /s\.attacks\b/);
   });
 });

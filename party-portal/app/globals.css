@@ -276,6 +276,15 @@ button.piece:focus-visible .piece-disc { outline: 3px solid #e8c77a; outline-off
 
 /* Карточка существа (противник или NPC) на столе Мастера: слева характеристики, справа бой или характер */
 .creature-grid { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
+.creature-mini-grid { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
+.creature-mini { display: flex; gap: 12px; align-items: center; padding: 10px 14px; background: var(--sheet); color: var(--ink); border: 2px solid var(--wine); border-radius: 6px; text-decoration: none; min-height: 64px; }
+.creature-mini:hover { background: var(--sheet-2); }
+.creature-mini:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.creature-mini-body { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.creature-mini-body strong { font: 800 1.15rem/1.2 var(--serif); overflow-wrap: anywhere; }
+.creature-mini-body small { color: var(--ink-2); font-style: italic; overflow-wrap: anywhere; }
+.creature-mini-stats { display: flex; flex-direction: column; align-items: flex-end; font-size: .9rem; font-weight: 800; white-space: nowrap; }
+.creature-mini-stats span { font-weight: 800; }
 .creature { background: var(--sheet); color: var(--ink); border: 2px solid var(--wine); border-radius: 6px; overflow: hidden; box-shadow: 0 2px 10px #0004; }
 .creature [hidden] { display: none !important; }
 .creature-head { display: flex; gap: 14px; align-items: center; padding: 12px 16px; background: var(--wine); color: var(--cream); }
@@ -306,7 +315,7 @@ button.piece:focus-visible .piece-disc { outline: 3px solid #e8c77a; outline-off
   .creature-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
   .creature-back { border-top: 0; border-left: 2px solid var(--wine); }
 }
-@media (min-width: 1000px) { .creature-grid { grid-template-columns: repeat(auto-fill, minmax(580px, 1fr)); } }
+@media (min-width: 1000px) { .creature-grid { grid-template-columns: repeat(auto-fill, minmax(580px, 1fr)); } .creature-mini-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } }
 .creature .hp-ctl { display: flex; flex-wrap: wrap; gap: 6px; }
 .creature .hp-ctl input { order: -1; flex: 1 1 100%; min-width: 0; }
 .creature .hp-ctl .btn { flex: 1 1 calc(50% - 3px); min-width: 0; white-space: nowrap; font-size: .9rem; padding: 6px 2px; }
