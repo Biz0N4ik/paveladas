@@ -59,10 +59,11 @@ jobs:
           STAGE="$RUNNER_TEMP/stage"
           rm -rf "$STAGE" && mkdir -p "$STAGE"
           # Только отслеживаемые git файлы: личное и локальное сюда не попадает
-          git archive HEAD:party-portal | tar -x -C "$STAGE"
-          # Lock-файл берём из рабочей копии, по которой только что прошёл npm ci
-          cp package.json package-lock.json "$STAGE/"
-          test -s "$STAGE/package-lock.json" || { echo "Нет package-lock.json в релизе"; exit 1; }
+          # Архив из корня репозитория: из подпапки git archive отдаёт почти пустое дерево
+          git -C "$GITHUB_WORKSPACE" archive HEAD party-portal | tar -x --strip-components=1 -C "$STAGE"
+          for f in package.json package-lock.json scripts/deploy.ts deploy/release.sh; do
+            test -f "$STAGE/$f" || { echo "В релизе нет $f"; exit 1; }
+          done
           cp -r .next "$STAGE/.next"
           rm -rf "$STAGE/.next/cache" "$STAGE/.next/dev"
           tar -czf "$RUNNER_TEMP/release.tar.gz" -C "$STAGE" .
