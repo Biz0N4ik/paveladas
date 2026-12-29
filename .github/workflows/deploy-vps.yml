@@ -60,6 +60,9 @@ jobs:
           rm -rf "$STAGE" && mkdir -p "$STAGE"
           # Только отслеживаемые git файлы: личное и локальное сюда не попадает
           git archive HEAD:party-portal | tar -x -C "$STAGE"
+          # Lock-файл берём из рабочей копии, по которой только что прошёл npm ci
+          cp package.json package-lock.json "$STAGE/"
+          test -s "$STAGE/package-lock.json" || { echo "Нет package-lock.json в релизе"; exit 1; }
           cp -r .next "$STAGE/.next"
           rm -rf "$STAGE/.next/cache" "$STAGE/.next/dev"
           tar -czf "$RUNNER_TEMP/release.tar.gz" -C "$STAGE" .
