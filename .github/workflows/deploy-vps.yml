@@ -1,0 +1,91 @@
+# Выкат кабинета партии на свой VPS.
+# Запуск: вручную (Actions → Deploy party portal to VPS → Run workflow, можно выбрать ветку)
+# или автоматически при изменении party-portal/ в main. Папка docs/ (портфолио, GitHub Pages) не затрагивается.
+name: Deploy party portal to VPS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "party-portal/**"
+      - ".github/workflows/deploy-vps.yml"
+
+permissions:
+  contents: read
+
+# Выкаты идут по одному, не перебивая друг друга
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Проверить, собрать и выкатить
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: party-portal
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: party-portal/package-lock.json
+
+      - name: Установить зависимости
+        run: npm ci
+
+      - name: Проверить типы
+        run: npm run typecheck
+
+      - name: Тесты
+        run: npm test
+
+      - name: Проверить, что личные материалы не попали в сборку
+        run: npm run check:leaks
+
+      - name: Собрать
+        run: npm run build
+
+      - name: Упаковать релиз
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/stage"
+          rm -rf "$STAGE" && mkdir -p "$STAGE"
+          # Только отслеживаемые git файлы: личное и локальное сюда не попадает
+          git archive HEAD:party-portal | tar -x -C "$STAGE"
+          cp -r .next "$STAGE/.next"
+          rm -rf "$STAGE/.next/cache" "$STAGE/.next/dev"
+          tar -czf "$RUNNER_TEMP/release.tar.gz" -C "$STAGE" .
+          cp deploy/release.sh "$RUNNER_TEMP/release.sh"
+          ls -lh "$RUNNER_TEMP/release.tar.gz"
+
+      - name: Подключение к серверу
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+      - name: Выкатить
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          NAME="${GITHUB_SHA::12}-${GITHUB_RUN_ID}"
+          TARGET="$VPS_USER@$VPS_HOST"
+          scp -q "$RUNNER_TEMP/release.tar.gz" "$TARGET:/srv/party-portal/incoming/$NAME.tar.gz"
+          scp -q "$RUNNER_TEMP/release.sh" "$TARGET:/srv/party-portal/incoming/$NAME.sh"
+          ssh "$TARGET" "bash /srv/party-portal/incoming/$NAME.sh /srv/party-portal/incoming/$NAME.tar.gz"

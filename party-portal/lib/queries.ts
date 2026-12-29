@@ -1,6 +1,8 @@
 import "server-only";
 import type { Tx } from "./db";
 import type { Training } from "./rules";
+import { featureBody } from "./rules";
+import { spellBody } from "./compendium";
 
 export type Hero = {
   id: string; slug: string; name: string; species: string | null; class_key: string | null; class_name: string | null; subclass: string | null; level: number;
@@ -15,7 +17,7 @@ export type Spell = { id: string; name: string; level: number; body: string; con
 export type Resource = { id: string; character_id: string; name: string; kind: "pool" | "slot"; slot_level: number | null; max: number; used: number; recharge: string; confirmed: boolean };
 export type Item = { id: string; name: string; qty: number; weight: number | null; body: string; equipped: boolean; consumable: boolean; media_id: string | null; confirmed: boolean };
 export type Condition = { key: string; level: number | null };
-export type Request = { id: string; character_id: string; hero: string; slug: string; kind: "change" | "level_up"; field: string | null; value: string | null; message: string; status: string; gm_comment: string; created_at: Date };
+export type Request = { id: string; character_id: string; hero: string; slug: string; kind: "change" | "level_up"; field: string | null; value: string | null; picks: Record<string, unknown> | null; message: string; status: string; gm_comment: string; created_at: Date };
 export type Change = { batch: string; at: Date; actor: string | null; reason: string; hero: string | null; reverted: boolean; opaque: boolean; rows: { entity: string; action: string; label: string; before: any; after: any }[] };
 
 export async function hero(t: Tx, slug: string) {
@@ -26,8 +28,8 @@ export async function hero(t: Tx, slug: string) {
   return {
     c, stats,
     attacks: await t.q<Attack>("select * from portal.attacks where character_id = $1 order by sort, name", by),
-    features: await t.q<Feature>("select * from portal.features where character_id = $1 order by level, sort, name", by),
-    spells: await t.q<Spell>("select * from portal.spells where character_id = $1 order by level, name", by),
+    features: (await t.q<Feature>("select * from portal.features where character_id = $1 order by level, sort, name", by)).map((x) => ({ ...x, body: x.body || featureBody(x.name) })),
+    spells: (await t.q<Spell>("select * from portal.spells where character_id = $1 order by level, name", by)).map((x) => ({ ...x, body: spellBody(x.name, x.body) })),
     resources: await t.q<Resource>("select * from portal.resources where character_id = $1 order by kind, slot_level, sort, name", by),
     items: await t.q<Item>("select *, weight::float8 as weight from portal.inventory where character_id = $1 order by equipped desc, sort, name", by),
     conditions: await t.q<Condition>("select key, level from portal.conditions where character_id = $1 order by key", by),

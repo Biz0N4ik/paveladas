@@ -174,9 +174,4 @@ export function RequestForm({ id }: { id: string }) {
   );
 }
 
-export function LevelRequest({ id }: { id: string }) {
-  return <ActionForm action={sendRequest} submit="Попросить повысить уровень"><input type="hidden" name="id" value={id} /><input type="hidden" name="kind" value="level_up" />
-    <label className="field field-wide"><span>Что хотите выбрать (необязательно)</span><textarea name="message" rows={2} maxLength={2000} /></label></ActionForm>;
-}
-
 export const CancelRequest = ({ id }: { id: string }) => <ActButton className="link" act={() => cancelRequest(id)}>Отменить</ActButton>;

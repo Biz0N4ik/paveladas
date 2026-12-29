@@ -1,14 +1,19 @@
 import Link from "@/components/link";
-import { Editor } from "@/components/forms";
 import { Conditions, HpPanel } from "@/components/play";
 import { Portrait } from "@/components/ui";
+import { Editor } from "@/components/forms";
+import { CreatureMini } from "@/components/creature-mini";
+import { foeCreature, npcCreature, NPC_SELECT, type NpcRow } from "@/lib/creatures";
+import type { Foe } from "@/lib/foes";
 import type { Condition, Hero, Stats } from "@/lib/queries";
 import { mod, signed } from "@/lib/rules";
 import { query, requireGm } from "@/lib/session";
 
 export default async function Table() {
   await requireGm();
-  const { heroes, conds, pending } = await query(async (t) => ({
+  const { heroes, conds, pending, foes, npcs } = await query(async (t) => ({
+    foes: await t.q<Foe>("select * from portal.foes where on_table order by sort, created_at"),
+    npcs: (await t.q<NpcRow>(NPC_SELECT)).filter((n) => n.on_table),
     heroes: await t.q<Hero & Stats & { attacks: number; items: number }>(`select s.*, c.*, (select count(*)::int from portal.attacks a where a.character_id = c.id) as attacks,
       (select count(*)::int from portal.inventory i where i.character_id = c.id) as items from portal.characters c join portal.character_stats s on s.character_id = c.id order by c.sort`),
     conds: await t.q<Condition & { character_id: string }>("select character_id, key, level from portal.conditions order by key"),
@@ -31,5 +36,11 @@ export default async function Table() {
         <div className="row"><Link className="btn" href={`/gm/hero/${h.slug}`}>Править лист</Link><Link className="btn" href={`/gm/level/${h.slug}`}>Новый уровень</Link></div>
       </section>;
     })}</div>
+    <h2 className="section-head">Противники на столе <Link className="link" href="/gm/creatures">Библиотека и добавление</Link></h2>
+    {foes.length === 0 && <p className="empty">На столе нет противников. Выведите их из библиотеки «Существа».</p>}
+    <div className="creature-mini-grid">{foes.map((f) => <CreatureMini key={f.id} c={foeCreature(f)} href={`/gm/creatures/foe/${f.id}`} />)}</div>
+    <h2 className="section-head">NPC на столе <Link className="link" href="/gm/creatures">Библиотека и добавление</Link></h2>
+    {npcs.length === 0 && <p className="empty">На столе нет NPC. Выведите их из библиотеки «Существа».</p>}
+    <div className="creature-mini-grid">{npcs.map((n) => <CreatureMini key={n.id} c={npcCreature(n)} href={`/gm/creatures/npc/${n.id}`} />)}</div>
   </>;
 }

@@ -2,9 +2,11 @@ import Link from "@/components/link";
 import { importCampaign } from "@/app/actions";
 import { ActionForm, AutoRefresh } from "@/components/forms";
 import { Nav } from "@/components/nav";
-import { query, requireMember } from "@/lib/session";
+import { currentUser, query, requireMember } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  // Экран получает только свою страницу, без шапки и навигации: все остальные страницы для него закрыты.
+  if ((await currentUser())?.role === "screen") return <>{children}</>;
   const user = await requireMember();
   const gm = user.role === "gm";
   const [title, pending] = await query(async (t) => [
@@ -16,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ActionForm action={importCampaign} submit="Загрузить кампанию"><label className="field"><span>Файл .campaign</span><input type="file" name="file" required /></label></ActionForm></>
       : <p>Мастер ещё не загрузил кампанию.</p>}</section></main>;
   const links = gm
-    ? [{ href: "/gm", label: "Стол", also: ["/hero", "/gm/hero", "/gm/level"] }, { href: "/story", label: "Хроника" }, { href: "/gm/requests", label: "Запросы", badge: pending }, { href: "/gm/secrets", label: "Тайны" }, { href: "/gm/more", label: "Ещё", also: ["/gm/people", "/gm/settings", "/gm/history", "/party"] }]
+    ? [{ href: "/gm", label: "Стол", also: ["/hero", "/gm/hero", "/gm/level"] }, { href: "/gm/screen", label: "Экран" }, { href: "/story", label: "Хроника" }, { href: "/gm/requests", label: "Запросы", badge: pending }, { href: "/gm/secrets", label: "Тайны" }, { href: "/gm/more", label: "Ещё", also: ["/gm/people", "/gm/settings", "/gm/history", "/party"] }]
     : [...(user.slug ? [{ href: `/hero/${user.slug}`, label: "Мой герой" }] : []), { href: "/story", label: "Хроника" }, { href: "/party", label: "Партия" }];
   return <>
     <header className="top">

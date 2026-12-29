@@ -1,0 +1,24 @@
+[Unit]
+Description=Кабинет партии (Next.js)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=portal
+Group=portal
+WorkingDirectory=/srv/party-portal/current
+EnvironmentFile=/etc/party-portal.env
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=on-failure
+RestartSec=3
+
+# Служба читает код и пишет только в shared/
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/party-portal/shared
+
+[Install]
+WantedBy=multi-user.target
