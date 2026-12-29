@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ActionForm action={importCampaign} submit="Загрузить кампанию"><label className="field"><span>Файл .campaign</span><input type="file" name="file" required /></label></ActionForm></>
       : <p>Мастер ещё не загрузил кампанию.</p>}</section></main>;
   const links = gm
-    ? [{ href: "/gm", label: "Стол", also: ["/hero", "/gm/hero", "/gm/level"] }, { href: "/story", label: "Хроника" }, { href: "/gm/requests", label: "Запросы", badge: pending }, { href: "/gm/secrets", label: "Тайны" }, { href: "/gm/more", label: "Ещё", also: ["/gm/people", "/gm/settings", "/gm/history", "/party"] }]
+    ? [{ href: "/gm", label: "Стол", also: ["/hero", "/gm/hero", "/gm/level"] }, { href: "/gm/screen", label: "Экран" }, { href: "/story", label: "Хроника" }, { href: "/gm/requests", label: "Запросы", badge: pending }, { href: "/gm/secrets", label: "Тайны" }, { href: "/gm/more", label: "Ещё", also: ["/gm/people", "/gm/settings", "/gm/history", "/party"] }]
     : [...(user.slug ? [{ href: `/hero/${user.slug}`, label: "Мой герой" }] : []), { href: "/story", label: "Хроника" }, { href: "/party", label: "Партия" }];
   return <>
     <header className="top">

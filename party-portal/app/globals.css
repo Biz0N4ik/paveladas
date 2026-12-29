@@ -221,6 +221,19 @@ fieldset { border: 0; padding: 0; min-width: 0; display: grid; gap: 8px; } legen
   .tv-entry { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 46vh) minmax(0, 1fr); gap: 2vmin; }
 }
 .tv-control .row { margin-top: 0.5rem; }
+.tv-now { margin: 0.6rem 0 0; }
+.tv-actions { align-items: center; }
+.tv-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; }
+.tv-head h2 { margin: 0; }
+.tv-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: stretch; }
+.tv-grid > .act { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+.pick-btn { min-height: 58px; width: 100%; text-align: center; justify-content: center; white-space: normal; overflow-wrap: anywhere; }
+.tv-grid .pick { height: 100%; align-items: stretch; }
+.tv-grid .pick-face { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 3; height: auto; font: 800 2.2rem/1 var(--serif); color: var(--ink-2); }
+.pick-name { font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.pick-face { display: flex; align-items: center; justify-content: center; font: 800 2.2rem/1 var(--serif); color: var(--ink-2); }
+.nav-wide a { font-size: .9rem; padding-inline: 2px; }
+@media (max-width: 759px) { .nav-wide a { font-size: .84rem; letter-spacing: -.01em; } }
 
 /* Бой: поле, клетки и круглые фишки. Фишка строго в своей клетке. */
 .board { position: relative; margin: 0 auto; overflow: hidden; border-radius: 6px; background: #1d1714; box-shadow: 0 6px 24px #0006; user-select: none; }
