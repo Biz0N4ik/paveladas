@@ -9,13 +9,13 @@ export type Creature = {
   abilities: Record<AbilityKey, number | null>;
   saves: string; skills: string; senses: string; languages: string;
   traits: string; attacks: string; spells: string; roleplay: string; about: string;
-  /** Куда вести для правки: противник — «Противники», NPC — вкладка NPC в Хронике. */
+  /** Куда вести для правки: библиотека «Существа». */
   edit: string;
 };
 
 /** Строка NPC с характеристиками (join portal.npcs и portal.npc_stats). */
 export type NpcRow = {
-  id: string; name: string; role: string | null; place: string | null; body: string | null; media_id: string | null;
+  id: string; name: string; role: string | null; place: string | null; body: string | null; media_id: string | null; on_table: boolean;
   ac: number | null; initiative: number | null; speed: string | null;
   str: number | null; dex: number | null; con: number | null; int: number | null; wis: number | null; cha: number | null;
   saves: string | null; skills: string | null; senses: string | null; languages: string | null;
@@ -32,7 +32,7 @@ export function foeCreature(f: Foe): Creature {
     abilities: abilitiesOf(f),
     saves: f.saves, skills: f.skills, senses: f.senses, languages: f.languages,
     traits: f.notes, attacks: f.attacks, spells: f.spells, roleplay: f.roleplay, about: "",
-    edit: "/gm/foes",
+    edit: "/gm/creatures",
   };
 }
 
@@ -44,7 +44,7 @@ export function npcCreature(n: NpcRow): Creature {
     abilities: abilitiesOf(n),
     saves: n.saves ?? "", skills: n.skills ?? "", senses: n.senses ?? "", languages: n.languages ?? "",
     traits: n.traits ?? "", attacks: n.attacks ?? "", spells: n.spells ?? "", roleplay: n.roleplay ?? "", about: n.body ?? "",
-    edit: "/story?tab=npcs",
+    edit: "/gm/creatures",
   };
 }
 

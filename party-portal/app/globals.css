@@ -312,3 +312,12 @@ button.piece:focus-visible .piece-disc { outline: 3px solid #e8c77a; outline-off
 .creature .hp-ctl .btn { flex: 1 1 calc(50% - 3px); min-width: 0; white-space: nowrap; font-size: .9rem; padding: 6px 2px; }
 .creature-foot input, .creature-foot select { min-height: 38px; }
 .creature-foot .row { align-items: center; }
+
+/* Библиотека существ: строки противников и NPC */
+.library-row { display: grid; gap: 10px; margin-top: 12px; }
+.library-row header { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.library-row header > div { flex: 1 1 200px; min-width: 0; }
+.library-row h3 { font-size: 1.2rem; }
+.library-row .row { align-items: flex-start; }
+.table-tag { font-size: .85rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.table-tag-on { background: var(--pine); border-color: var(--pine); color: #fff; }

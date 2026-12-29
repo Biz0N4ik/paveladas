@@ -1,7 +1,8 @@
 import Link from "@/components/link";
-import { Editor } from "@/components/forms";
 import { Conditions, HpPanel } from "@/components/play";
 import { Portrait } from "@/components/ui";
+import { setOnTable } from "@/app/actions";
+import { ActButton, Editor } from "@/components/forms";
 import { CreatureCard } from "@/components/creature";
 import { foeCreature, npcCreature, NPC_SELECT, type NpcRow } from "@/lib/creatures";
 import type { Foe } from "@/lib/foes";
@@ -12,8 +13,8 @@ import { query, requireGm } from "@/lib/session";
 export default async function Table() {
   await requireGm();
   const { heroes, conds, pending, foes, npcs } = await query(async (t) => ({
-    foes: await t.q<Foe>("select * from portal.foes order by sort, created_at"),
-    npcs: await t.q<NpcRow>(NPC_SELECT),
+    foes: await t.q<Foe>("select * from portal.foes where on_table order by sort, created_at"),
+    npcs: (await t.q<NpcRow>(NPC_SELECT)).filter((n) => n.on_table),
     heroes: await t.q<Hero & Stats & { attacks: number; items: number }>(`select s.*, c.*, (select count(*)::int from portal.attacks a where a.character_id = c.id) as attacks,
       (select count(*)::int from portal.inventory i where i.character_id = c.id) as items from portal.characters c join portal.character_stats s on s.character_id = c.id order by c.sort`),
     conds: await t.q<Condition & { character_id: string }>("select character_id, key, level from portal.conditions order by key"),
@@ -36,11 +37,13 @@ export default async function Table() {
         <div className="row"><Link className="btn" href={`/gm/hero/${h.slug}`}>Править лист</Link><Link className="btn" href={`/gm/level/${h.slug}`}>Новый уровень</Link></div>
       </section>;
     })}</div>
-    <h2 className="section-head">Противники <Link className="link" href="/gm/foes">Создать и править карточки</Link></h2>
-    {foes.length === 0 && <p className="empty">Карточек противников пока нет. Создайте их на странице «Противники».</p>}
-    <div className="creature-grid">{foes.map((f) => <CreatureCard key={f.id} c={foeCreature(f)} />)}</div>
-    <h2 className="section-head">NPC <Link className="link" href="/story?tab=npcs">Все NPC и добавление</Link></h2>
-    {npcs.length === 0 && <p className="empty">NPC пока нет. Добавьте их во вкладке «NPC» в Хронике.</p>}
-    <div className="creature-grid">{npcs.map((n) => <CreatureCard key={n.id} c={npcCreature(n)} />)}</div>
+    <h2 className="section-head">Противники на столе <Link className="link" href="/gm/creatures">Библиотека и добавление</Link></h2>
+    {foes.length === 0 && <p className="empty">На столе нет противников. Выведите их из библиотеки «Существа».</p>}
+    <div className="creature-grid">{foes.map((f) => <CreatureCard key={f.id} c={foeCreature(f)}
+      action={<ActButton act={setOnTable.bind(null, "foe", f.id, false)}>Убрать со стола</ActButton>} />)}</div>
+    <h2 className="section-head">NPC на столе <Link className="link" href="/gm/creatures">Библиотека и добавление</Link></h2>
+    {npcs.length === 0 && <p className="empty">На столе нет NPC. Выведите их из библиотеки «Существа».</p>}
+    <div className="creature-grid">{npcs.map((n) => <CreatureCard key={n.id} c={npcCreature(n)}
+      action={<ActButton act={setOnTable.bind(null, "npc", n.id, false)}>Убрать со стола</ActButton>} />)}</div>
   </>;
 }

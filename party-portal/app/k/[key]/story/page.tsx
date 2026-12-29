@@ -38,7 +38,9 @@ export default async function Story({ searchParams }: { searchParams: Promise<{ 
         : <section className="sheet soon"><h2>Комикс в разработке</h2><p>Здесь появится комикс о приключениях партии.</p></section>}
       {gm && <section className="sheet"><Editor entity="comics" heroes={heroes} /></section>}
     </> : <section className="sheet">
-      {gm && <Editor entity={tab === "quests" ? "quests" : tab === "npcs" ? "npcs" : "campaign_entries"} heroes={heroes} />}
+      {gm && (tab === "npcs"
+        ? <p className="soft">Новых NPC создаёт и выводит на стол страница <Link href="/gm/creatures">«Существа»</Link>.</p>
+        : <Editor entity={tab === "quests" ? "quests" : "campaign_entries"} heroes={heroes} />)}
       {!rows.length && <p className="empty">{gm ? "Пока пусто. Добавьте первую запись: по умолчанию её видите только вы." : "Мастер ещё ничего сюда не добавил."}</p>}
       {(tab === "journal" || tab === "world") && <ol className="tale">{rows.map((r) => <li key={r.id}>
         <span className="tale-no">{r.kind === "session" ? r.session_no ?? "•" : "•"}</span>

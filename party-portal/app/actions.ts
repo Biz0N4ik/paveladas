@@ -538,6 +538,15 @@ export async function addFoePreset(_: State, form: FormData): Promise<State> {
 }
 
 /** Поставить фишку на первую свободную клетку. who: hero:<id>, npc:<id> или foe. */
+/** Выставить существо на стол или убрать со стола. Карточка не меняется и не удаляется. */
+export async function setOnTable(kind: "foe" | "npc", id: string, on: boolean): Promise<State> {
+  if (!UUID.test(id)) return { error: "Карточка не найдена" };
+  return asGm(async (t) => {
+    const [r] = await t.q(`update portal.${kind === "foe" ? "foes" : "npcs"} set on_table = $2 where id = $1 returning id`, [id, on]);
+    if (!r) throw new UserError("Карточка не найдена");
+  }, on ? "Выставлено на стол" : "Убрано со стола");
+}
+
 export async function addBattleToken(_: State, form: FormData): Promise<State> {
   const battle = str(form, "battle_id"), [pick, ref = ""] = str(form, "who").split(":");
   const side = str(form, "side") === "party" ? "party" : "foe";
@@ -554,7 +563,8 @@ export async function addBattleToken(_: State, form: FormData): Promise<State> {
     const [r] = await t.q("select portal.battle_add_token($1, $2, $3, $4, $5) as id", [battle, side, kind === "hero" ? ref : null, kind === "npc" ? ref : null, label]);
     if (preset) {
       // Карточка создаётся вместе с фишкой: хиты и атаки видны Мастеру на поле
-      const foe = await insert(t, "foes", presetRow(preset));
+      // Противник с поля сразу на столе Мастера
+      const foe = await insert(t, "foes", { ...presetRow(preset), on_table: true });
       await t.q("update portal.battle_tokens set foe_id = $2 where id = $1", [r.id, foe.id]);
     }
     const image = await parseImage(form, "token_image");

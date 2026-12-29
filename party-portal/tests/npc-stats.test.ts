@@ -76,3 +76,21 @@ describe("поля карточки существа", () => {
     assert.equal(row.skills, "Скрытность +6");
   });
 });
+
+describe("стол Мастера", () => {
+  test("новые противники и NPC лежат в библиотеке, а не на столе", async () => {
+    const [foe] = await as(GM, "insert into portal.foes (name, hp_max, hp_current) values ('Гоблин', 7, 7) returning id, on_table");
+    const [npc] = await as(GM, "insert into portal.npcs (name) values ('Кузнец') returning id, on_table");
+    assert.equal(foe.on_table, false);
+    assert.equal(npc.on_table, false);
+  });
+
+  test("ставить на стол и убирать может только Мастер; карточка остаётся", async () => {
+    const [foe] = await as(GM, "select id from portal.foes where name = 'Гоблин'");
+    for (const u of [MIRA, OKTAV, STRANGER]) assert.equal((await as(u, "update portal.foes set on_table = true where id = $1 returning id", [foe.id])).length, 0);
+    const [on] = await as(GM, "update portal.foes set on_table = true where id = $1 returning on_table", [foe.id]);
+    assert.equal(on.on_table, true);
+    const [off] = await as(GM, "update portal.foes set on_table = false where id = $1 returning id, name", [foe.id]);
+    assert.equal(off.name, "Гоблин");
+  });
+});

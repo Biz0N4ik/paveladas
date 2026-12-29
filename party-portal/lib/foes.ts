@@ -46,7 +46,7 @@ export function presetRow(p: FoePreset) {
 /** Карточка противника из таблицы portal.foes. Характеристики пустые, пока Мастер их не внёс. */
 export type Foe = {
   id: string; name: string; ac: number | null; hp_max: number; hp_current: number; initiative: number | null;
-  speed: string; attacks: string; notes: string; media_id: string | null;
+  speed: string; attacks: string; notes: string; media_id: string | null; on_table: boolean;
   str: number | null; dex: number | null; con: number | null; int: number | null; wis: number | null; cha: number | null;
   saves: string; skills: string; senses: string; languages: string; spells: string; roleplay: string;
 };

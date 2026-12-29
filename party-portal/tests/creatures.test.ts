@@ -21,7 +21,7 @@ describe("готовые противники с полной карточкой
 describe("карточка существа", () => {
   const foe: Foe = {
     id: "f1", name: "Волк", ac: 13, hp_max: 11, hp_current: 7, initiative: 2, speed: "40 фт.", attacks: "Укус | +4 | 2к4+2 колющий",
-    notes: "Сбивает с ног", media_id: null, str: 12, dex: 15, con: null, int: 3, wis: 12, cha: 6,
+    notes: "Сбивает с ног", media_id: null, on_table: true, str: 12, dex: 15, con: null, int: 3, wis: 12, cha: 6,
     saves: "", skills: "Скрытность +4", senses: "пассивное Восприятие 13", languages: "—", spells: "", roleplay: "Голодный",
   };
 
@@ -32,12 +32,12 @@ describe("карточка существа", () => {
     assert.equal(c.traits, "Сбивает с ног");
     assert.equal(c.abilities.dex, 15);
     assert.equal(c.abilities.con, null);
-    assert.equal(c.edit, "/gm/foes");
+    assert.equal(c.edit, "/gm/creatures");
   });
 
   test("NPC: без хитов, описание из карточки и подпись из роли и места", () => {
     const c = npcCreature({
-      id: "n1", name: "Староста", role: "староста", place: "Сосновый Брод", body: "Знает про обоз", media_id: null,
+      id: "n1", name: "Староста", role: "староста", place: "Сосновый Брод", body: "Знает про обоз", media_id: null, on_table: true,
       ac: 10, initiative: 0, speed: "30 фт.", str: 10, dex: 10, con: 12, int: 14, wis: 13, cha: 11,
       saves: "", skills: "", senses: "", languages: "Общий", attacks: "", traits: "", spells: "", roleplay: "Осторожный, говорит медленно",
     });
@@ -45,7 +45,7 @@ describe("карточка существа", () => {
     assert.equal(c.hp, null);
     assert.equal(c.about, "Знает про обоз");
     assert.equal(c.roleplay, "Осторожный, говорит медленно");
-    assert.equal(c.edit, "/story?tab=npcs");
+    assert.equal(c.edit, "/gm/creatures");
   });
 
   test("запрос NPC вытаскивает характеристики карточки только через левое соединение", () => {

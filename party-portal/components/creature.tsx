@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "@/components/link";
 import { CreatureTabs } from "@/components/creature-tabs";
 import { FoeHp } from "@/components/foes";
@@ -15,7 +15,7 @@ const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
  * справа переключаемая часть — бой (особенности, атаки, заклинания) или характер для отыгрыша.
  * Внизу — броски проверок по характеристикам, спасброскам и навыкам.
  */
-export function CreatureCard({ c }: { c: Creature }) {
+export function CreatureCard({ c, action }: { c: Creature; action?: ReactNode }) {
   const attacks = parseAttacks(c.attacks);
   const spells = lines(c.spells);
   const facts = ([["Спасброски", c.saves], ["Навыки", c.skills], ["Чувства", c.senses], ["Языки", c.languages]] as const)
@@ -55,7 +55,7 @@ export function CreatureCard({ c }: { c: Creature }) {
     </div>
     <footer className="creature-foot">
       <NpcChecks name={c.name} stats={stats} showAbilities={false} />
-      <Link className="link" href={c.edit}>Править карточку</Link>
+      <div className="row">{action}<Link className="btn btn-quiet" href={c.edit}>Править в библиотеке</Link></div>
     </footer>
   </article>;
 }
