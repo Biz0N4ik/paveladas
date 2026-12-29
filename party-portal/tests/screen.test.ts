@@ -94,3 +94,20 @@ describe("экран для телевизора", () => {
     await show("blank", null);
   });
 });
+
+describe("NPC на экране", () => {
+  test("экран получает только имя, роль и портрет: без места, описания и характеристик", async () => {
+    const [n] = await as(GM, "insert into portal.npcs (name, role, place, body, media_id, visibility) values ('Староста', 'староста', 'Сосновый Брод', 'Знает про обоз, но боится говорить', null, 'party') returning id");
+    await as(GM, "insert into portal.npc_stats (npc_id, ac, dex, roleplay, attacks) values ($1, 11, 11, 'Осторожен', 'Дубинка | +2 | 1к4')", [n.id]);
+    await show("npc", n.id);
+    const v = await view(SCREEN);
+    assert.equal(v.kind, "npc");
+    assert.deepEqual(Object.keys(v).sort(), ["campaign", "kind", "media", "name", "role"]);
+    assert.equal(v.name, "Староста");
+    assert.equal(v.role, "староста");
+    assert.equal(JSON.stringify(v).includes("Сосновый Брод"), false);
+    assert.equal(JSON.stringify(v).includes("обоз"), false);
+    assert.equal(JSON.stringify(v).includes("Дубинка"), false);
+    await show("blank", null);
+  });
+});

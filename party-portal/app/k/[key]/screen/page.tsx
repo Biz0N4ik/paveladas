@@ -15,7 +15,7 @@ type View = {
   campaign: string | null;
   name?: string; species?: string | null; class?: string | null; level?: number;
   portrait?: string | null; art?: string | null; ac?: number | null; hp_current?: number | null; hp_max?: number | null; conditions?: string[];
-  role?: string; place?: string; body?: string; media?: string | null;
+  role?: string; body?: string; media?: string | null;
   title?: string; summary?: string; date?: string | null; session?: number | null;
   cols?: number; rows?: number; map?: string | null; tokens?: Token[];
 };
@@ -54,13 +54,13 @@ function Hero({ v }: { v: View }) {
   </section>;
 }
 
+/** NPC на экране: портрет, имя и роль. Характеристики, место и «Что известно» на экран не выводим. */
 function Npc({ v }: { v: View }) {
   return <section className="tv-stage">
     {v.media && <Media className="tv-art" id={v.media} alt={v.name ?? ""} />}
     <div className="tv-side">
       <h1>{v.name}</h1>
-      {(v.role || v.place) && <p className="tv-sub">{[v.role, v.place].filter(Boolean).join(", ")}</p>}
-      {v.body && <div className="tv-body"><Markdown text={v.body} /></div>}
+      {v.role && <p className="tv-sub">{v.role}</p>}
     </div>
   </section>;
 }
