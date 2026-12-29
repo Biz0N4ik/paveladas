@@ -34,8 +34,12 @@ export default async function Screen() {
   </main>;
 }
 
+/** Заставка: зелёное поле, золотая рамка в духе гильдейских документов Уотердипа, название по центру. */
 function Blank({ title }: { title?: string | null }) {
-  return <section className="tv-blank"><h1>{title ?? "Кабинет партии"}</h1></section>;
+  return <section className="tv-blank">
+    <div className="tv-frame" aria-hidden><i className="tv-orn tv-orn-top" /><i className="tv-orn tv-orn-bottom" /></div>
+    <h1>{title ?? "Кабинет партии"}</h1>
+  </section>;
 }
 
 /** Портрет по центру экрана, описание сбоку. Без картинки описание встаёт по центру. */

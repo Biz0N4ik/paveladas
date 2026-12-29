@@ -190,7 +190,24 @@ fieldset { border: 0; padding: 0; min-width: 0; display: grid; gap: 8px; } legen
 .tv h1 { margin: 0; font-size: 3.2em; line-height: 1.05; color: #f3e9d2; }
 .tv img { display: block; }
 .tv-sub { margin: 0.3em 0 0; color: #d9c79a; font-size: 1.1em; }
-.tv-blank { display: grid; place-items: center; text-align: center; } .tv-blank h1 { color: #c9a45c; }
+/* Заставка: зелёное поле, золотая рамка с уголками и печатями, название по центру. */
+.tv:has(.tv-blank) { background: radial-gradient(ellipse at center, var(--pine) 0%, var(--felt) 62%, #0c150f 100%); }
+.tv-blank { position: relative; display: grid; place-items: center; text-align: center; padding: 6vmin; }
+.tv-blank h1 { color: #ecd28f; font-size: clamp(2rem, 6.4vmin, 5.6em); letter-spacing: 0.02em; text-shadow: 0 0.4vmin 2vmin #0009; max-width: 80%; }
+.tv-blank h1::after { content: ""; display: block; width: 22vmin; height: 2px; margin: 3.4vmin auto 0; background: linear-gradient(90deg, transparent, #d8b569, transparent); }
+.tv-frame { position: absolute; inset: 4vmin; border: 2px solid #d8b569; box-shadow: inset 0 0 0 0.7vmin var(--felt), inset 0 0 0 calc(0.7vmin + 1px) #a8843e; pointer-events: none; }
+.tv-frame::before, .tv-frame::after { content: ""; position: absolute; inset: -1.6vmin; background:
+  linear-gradient(#d8b569, #d8b569) top left / 9vmin 2px no-repeat,
+  linear-gradient(#d8b569, #d8b569) top left / 2px 9vmin no-repeat,
+  linear-gradient(#d8b569, #d8b569) bottom right / 9vmin 2px no-repeat,
+  linear-gradient(#d8b569, #d8b569) bottom right / 2px 9vmin no-repeat; }
+.tv-frame::after { background:
+  linear-gradient(#d8b569, #d8b569) top right / 9vmin 2px no-repeat,
+  linear-gradient(#d8b569, #d8b569) top right / 2px 9vmin no-repeat,
+  linear-gradient(#d8b569, #d8b569) bottom left / 9vmin 2px no-repeat,
+  linear-gradient(#d8b569, #d8b569) bottom left / 2px 9vmin no-repeat; }
+.tv-orn { position: absolute; left: 50%; width: 2.6vmin; height: 2.6vmin; background: var(--felt); border: 2px solid #d8b569; transform: translate(-50%, -50%) rotate(45deg); }
+.tv-orn-top { top: 0; } .tv-orn-bottom { top: 100%; }
 .tv-stage { position: relative; }
 .tv-stage .tv-art { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 36vw; max-height: 88vh; width: auto; height: auto; object-fit: contain; border-radius: 6px; box-shadow: 0 0 6vmin #0008; }
 .tv-stage .tv-side { position: absolute; right: 3vw; top: 50%; transform: translateY(-50%); width: min(26vw, 420px); max-height: 88vh; overflow: hidden; }
