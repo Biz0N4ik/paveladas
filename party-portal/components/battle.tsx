@@ -76,7 +76,7 @@ export function BattleBoard({ battle, pieces, heroes, npcs, onScreen }: { battle
           <label className="field"><span>Кто</span><select name="who" defaultValue="foe">
             {heroes.length > 0 && <optgroup label="Герои">{heroes.map((h) => <option key={h.id} value={`hero:${h.id}`}>{h.name}</option>)}</optgroup>}
             {npcs.length > 0 && <optgroup label="NPC">{npcs.map((n) => <option key={n.id} value={`npc:${n.id}`}>{n.name}</option>)}</optgroup>}
-            <optgroup label="Противники">{FOE_PRESETS.map((n) => <option key={n} value={`preset:${n}`}>{n}</option>)}</optgroup>
+            <optgroup label="Противники">{FOE_PRESETS.map((p) => <option key={p.name} value={`preset:${p.name}`}>{p.name}</option>)}</optgroup>
             <option value="foe">Противник без карточки</option>
           </select></label>
           <label className="field"><span>Имя противника <small>только для безымянных</small></span><input name="label" maxLength={80} placeholder="Гоблин 1" /></label>

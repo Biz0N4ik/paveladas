@@ -1,6 +1,7 @@
 import Link, { A, Media } from "@/components/link";
 import { setShown } from "@/app/actions";
 import { ActButton, Editor } from "@/components/forms";
+import { NpcChecks } from "@/components/npc-checks";
 import { day, Markdown, Portrait, VisTag } from "@/components/ui";
 import { lastSession, nextGame } from "@/lib/queries";
 import { query, requireMember } from "@/lib/session";
@@ -15,7 +16,7 @@ export default async function Story({ searchParams }: { searchParams: Promise<{ 
   const { last, next, rows, heroes } = await query(async (t) => ({
     last: await lastSession(t), next: await nextGame(t),
     rows: tab === "comic" ? await t.q("select c.*, (select p.media_id from portal.comic_panels p where p.comic_id = c.id and p.media_id is not null order by p.sort limit 1) as media_id from portal.comics c order by created_at desc") : tab === "quests" ? await t.q("select * from portal.quests order by array_position(array['active','paused','done','failed'], status), created_at desc")
-      : tab === "npcs" ? await t.q("select * from portal.npcs order by name")
+      : tab === "npcs" ? await t.q("select n.*, s.str, s.dex, s.con, s.int, s.wis, s.cha, s.saves, s.skills from portal.npcs n left join portal.npc_stats s on s.npc_id = n.id order by n.name")
       : await t.q(`select *, happened_on::text as happened_on from portal.campaign_entries where ${tab === "journal" ? "kind in ('session', 'event')" : "kind in ('clue', 'place')"} order by session_no asc nulls last, created_at asc`),
     heroes: await t.q<{ id: string; name: string }>("select id, name from portal.characters order by sort"),
   }));
@@ -44,7 +45,7 @@ export default async function Story({ searchParams }: { searchParams: Promise<{ 
           {r.media_id && <A href={`/media/${r.media_id}`} target="_blank" rel="noreferrer" aria-label={`Открыть картинку: ${r.title}`}><Media className="scene" id={r.media_id} alt="" loading="lazy" /></A>}
           {r.summary && r.id !== last?.id && <p className="lead">{r.summary}</p>}{r.body && <Markdown text={r.body} />}{tools("campaign_entries", r)}</div></li>)}</ol>}
       {tab === "quests" && Object.keys(STATUS).filter((k) => rows.some((r) => r.status === k)).map((k) => <div key={k} className={`block quests-${k}`}><h2>{STATUS[k]}</h2><ul className="plain">{rows.filter((r) => r.status === k).map((r) => <li key={r.id}><strong>{r.title}</strong> {vis(r)}{r.body && <Markdown text={r.body} />}{tools("quests", r)}</li>)}</ul></div>)}
-      {tab === "npcs" && <ul className="roster">{rows.map((r) => <li key={r.id}>{r.media_id ? <A className="portrait-link" href={`/media/${r.media_id}`} target="_blank" rel="noreferrer" title="Открыть портрет"><Portrait media={r.media_id} name={r.name} /></A> : <Portrait media={null} name={r.name} />}<div><strong>{r.name}</strong> {vis(r)}<p className="soft">{[r.role, r.place].filter(Boolean).join(", ")}</p>{r.body && <Markdown text={r.body} />}{tools("npcs", r)}</div></li>)}</ul>}
+      {tab === "npcs" && <ul className="roster">{rows.map((r) => <li key={r.id}>{r.media_id ? <A className="portrait-link" href={`/media/${r.media_id}`} target="_blank" rel="noreferrer" title="Открыть портрет"><Portrait media={r.media_id} name={r.name} /></A> : <Portrait media={null} name={r.name} />}<div><strong>{r.name}</strong> {vis(r)}<p className="soft">{[r.role, r.place].filter(Boolean).join(", ")}</p>{r.body && <Markdown text={r.body} />}{tools("npcs", r)}{gm && <NpcChecks name={r.name} stats={{ str: r.str ?? null, dex: r.dex ?? null, con: r.con ?? null, int: r.int ?? null, wis: r.wis ?? null, cha: r.cha ?? null, saves: r.saves ?? "", skills: r.skills ?? "" }} />}</div></li>)}</ul>}
     </section>}
   </>;
 }

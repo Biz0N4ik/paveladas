@@ -1,7 +1,8 @@
-import { Editor } from "@/components/forms";
+import { ActionForm, Editor } from "@/components/forms";
+import { addFoePreset } from "@/app/actions";
 import Link from "@/components/link";
 import { Portrait } from "@/components/ui";
-import { parseAttacks, type Foe } from "@/lib/foes";
+import { FOE_PRESETS, parseAttacks, type Foe } from "@/lib/foes";
 import { query, requireGm } from "@/lib/session";
 
 export default async function Foes() {
@@ -11,6 +12,11 @@ export default async function Foes() {
     <h1 className="page-title">Противники</h1>
     <p className="soft">Карточки врагов для боя: хиты, КД и атаки. Их видите только вы. Хиты меняются на главной странице Мастера, здесь настраивается сама карточка. <Link href="/gm">На главную</Link></p>
     <section className="sheet"><h2>Новый противник</h2>
+      <ActionForm action={addFoePreset} submit="Добавить из списка" className="form row">
+        <label className="field"><span>Готовый противник<small>Характеристики из справочника кампании</small></span>
+          <select name="preset">{FOE_PRESETS.map((p) => <option key={p.name} value={p.name}>{p.name} · КД {p.ac} · хитов {p.hp}</option>)}</select></label>
+      </ActionForm>
+      <p className="soft">Или заполните карточку вручную:</p>
       <Editor entity="foes" />
     </section>
     {foes.map((f) => <section key={f.id} className="sheet">

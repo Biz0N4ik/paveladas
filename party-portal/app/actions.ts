@@ -2,11 +2,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb, type Tx } from "@/lib/db";
-import { ENTITIES, HERO_FIELDS, REQUEST_FIELDS, SHARE_FIELDS, STAT_FIELDS, type Entity } from "@/lib/entities";
+import { ENTITIES, HERO_FIELDS, NPC_STAT_KEYS, REQUEST_FIELDS, SHARE_FIELDS, STAT_FIELDS, type Entity } from "@/lib/entities";
 import { humanError, parseFields, parseImage, UserError } from "@/lib/parse";
 import { ABILITY_KEYS, pickErrors, proposeLevelUp, SKILL_KEYS, type LevelUp, type Picks } from "@/lib/rules";
 import { infusionDef, spellDef } from "@/lib/compendium";
-import { FOE_PRESETS } from "@/lib/foes";
+import { parseBonuses, presetByName } from "@/lib/foes";
 import { newKey } from "@/lib/keys";
 import { fromBundle, seed, type Source } from "@/lib/seed";
 import { base, requireMember } from "@/lib/session";
@@ -115,12 +115,35 @@ async function attachImage(t: Tx, form: FormData, title: string, row: Record<str
   else if (form.get(`remove_${key}`) === "on") row[column] = null;
 }
 
+/** Характеристики NPC: отделяем от колонок portal.npcs и проверяем строки навыков и спасбросков. */
+function takeNpcStats(row: Record<string, unknown>): Record<string, unknown> {
+  const stats: Record<string, unknown> = {};
+  for (const k of NPC_STAT_KEYS) { stats[k] = row[k]; delete row[k]; }
+  for (const [k, title] of [["saves", "Спасброски"], ["skills", "Навыки"]] as const) {
+    const bad = parseBonuses(String(stats[k] ?? "")).bad;
+    if (bad.length) throw new UserError(`«${title}»: пишите так: Ловкость +5. Не поняли строку «${bad[0]}»`);
+  }
+  return stats;
+}
+
+/** Текст навыков и спасбросков хранится как есть, поэтому здесь без приведения к jsonb (см. JSONB выше). */
+async function saveNpcStats(t: Tx, npcId: string, stats: Record<string, unknown>) {
+  const keys = Object.keys(stats);
+  await t.q(
+    `insert into portal.npc_stats (npc_id, ${keys.join(", ")}) values ($1, ${keys.map((_, i) => `$${i + 2}`).join(", ")})
+     on conflict (npc_id) do update set ${keys.map((k) => `${k} = excluded.${k}`).join(", ")}`,
+    [npcId, ...keys.map((k) => stats[k])],
+  );
+}
+
 export async function saveRow(_: State, form: FormData): Promise<State> {
-  const entity = str(form, "entity") as Entity, id = str(form, "row_id"), heroId = str(form, "hero_id");
+  const entity = str(form, "entity") as Entity, heroId = str(form, "hero_id");
+  let id = str(form, "row_id");
   if (!Object.hasOwn(ENTITIES, entity)) return { error: "Неизвестный раздел" };
   const def = ENTITIES[entity];
   return asGm(async (t) => {
     const row = parseFields(def.fields, form);
+    const npcStats = entity === "npcs" ? takeNpcStats(row) : null;
     if (entity === "foes") {
       // Новый противник открывается с полными хитами; при уменьшении максимума текущие хиты не выше максимума
       if (id) row.hp_current = Math.min(Number((await t.q("select hp_current from portal.foes where id = $1", [id]))[0]?.hp_current ?? 0), Number(row.hp_max));
@@ -132,10 +155,13 @@ export async function saveRow(_: State, form: FormData): Promise<State> {
       else if (row.slot_level === null) throw new UserError("Укажите круг ячеек");
     }
     if (def.fields.some((f) => f.type === "image")) await attachImage(t, form, String(row.title ?? row.name ?? "Кадр комикса"), row, "media_id");
-    if (id) return update(t, entity, "id", id, row);
-    if (def.perHero) row.character_id = heroId || null;
-    if (entity === "comic_panels") row.comic_id = str(form, "comic_id");
-    await insert(t, entity, row);
+    if (id) await update(t, entity, "id", id, row);
+    else {
+      if (def.perHero) row.character_id = heroId || null;
+      if (entity === "comic_panels") row.comic_id = str(form, "comic_id");
+      id = (await insert(t, entity, row)).id;
+    }
+    if (npcStats) await saveNpcStats(t, id, npcStats);
   }, id ? "Сохранено" : "Добавлено");
 }
 
@@ -501,14 +527,23 @@ export async function deleteBattle(id: string): Promise<State> {
   }, "Поле удалено");
 }
 
+/** Противник из готового списка: карточка с характеристиками из справочника кампании. */
+export async function addFoePreset(_: State, form: FormData): Promise<State> {
+  const p = presetByName(str(form, "preset"));
+  if (!p) return { error: "Нет такого противника" };
+  return asGm(async (t) => {
+    await insert(t, "foes", { name: p.name, ac: p.ac, hp_max: p.hp, hp_current: p.hp, initiative: p.initiative, speed: p.speed, attacks: p.attacks, notes: p.notes });
+  }, "Противник добавлен");
+}
+
 /** Поставить фишку на первую свободную клетку. who: hero:<id>, npc:<id> или foe. */
 export async function addBattleToken(_: State, form: FormData): Promise<State> {
   const battle = str(form, "battle_id"), [pick, ref = ""] = str(form, "who").split(":");
   const side = str(form, "side") === "party" ? "party" : "foe";
   // Готовый противник из списка: имя берём с сервера, а не из формы
-  const preset = pick === "preset" && (FOE_PRESETS as readonly string[]).includes(ref);
+  const preset = pick === "preset" ? presetByName(ref) : null;
   const kind = preset ? "foe" : pick;
-  const label = preset ? ref : str(form, "label").slice(0, 80);
+  const label = preset ? preset.name : str(form, "label").slice(0, 80);
   if (!UUID.test(battle)) return { error: "Сначала выберите поле" };
   if (pick === "preset" && !preset) return { error: "Нет такого противника" };
   if (!["hero", "npc", "foe"].includes(kind)) return { error: "Выберите, кто это" };
@@ -516,6 +551,11 @@ export async function addBattleToken(_: State, form: FormData): Promise<State> {
   if (kind === "foe" && !label) return { error: "Напишите имя противника" };
   return asGm(async (t) => {
     const [r] = await t.q("select portal.battle_add_token($1, $2, $3, $4, $5) as id", [battle, side, kind === "hero" ? ref : null, kind === "npc" ? ref : null, label]);
+    if (preset) {
+      // Карточка создаётся вместе с фишкой: хиты и атаки видны Мастеру на поле
+      const foe = await insert(t, "foes", { name: preset.name, ac: preset.ac, hp_max: preset.hp, hp_current: preset.hp, initiative: preset.initiative, speed: preset.speed, attacks: preset.attacks, notes: preset.notes });
+      await t.q("update portal.battle_tokens set foe_id = $2 where id = $1", [r.id, foe.id]);
+    }
     const image = await parseImage(form, "token_image");
     if (image) {
       const m = await insert(t, "media", { title: label || "Фишка", ...image });

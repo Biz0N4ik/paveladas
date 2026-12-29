@@ -16,11 +16,13 @@ export default async function Battles({ searchParams }: { searchParams: Promise<
     const rows = battle ? await t.q<{ id: string; name: string; side: "party" | "foe"; x: number; y: number; media: string | null; target: string | null; hp_current: number | null; hp_max: number | null }>(
       `select t.id, t.side, t.cell_x as x, t.cell_y as y, t.target_id as target,
               coalesce(c.name, n.name, nullif(t.label, ''), '?') as name,
-              coalesce(t.media_id, c.portrait_media_id, n.media_id) as media, st.hp_current, st.hp_max
+              coalesce(t.media_id, c.portrait_media_id, n.media_id) as media,
+              coalesce(st.hp_current, f.hp_current) as hp_current, coalesce(st.hp_max, f.hp_max) as hp_max
        from portal.battle_tokens t
        left join portal.characters c on c.id = t.character_id
        left join portal.npcs n on n.id = t.npc_id
        left join portal.character_stats st on st.character_id = t.character_id
+       left join portal.foes f on f.id = t.foe_id
        where t.battle_id = $1 order by t.cell_y, t.cell_x`, [battle.id]) : [];
     const [screen] = await t.q<{ kind: string; ref: string | null }>("select kind, ref from portal.screen");
     const maps = await t.q<{ id: string; title: string }>("select e.media_id as id, e.title from portal.campaign_entries e where e.media_id is not null and e.title like '%арта%' order by e.title");
