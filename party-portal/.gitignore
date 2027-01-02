@@ -10,3 +10,5 @@ next-env.d.ts
 /private/
 /update.key
 /.data/
+
+out/

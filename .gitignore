@@ -1,0 +1,9 @@
+# Артефакты переноса партии. ВНИМАНИЕ: .campaign и резерв комиксов — это данные
+# кампании (тексты, тайны, картинки), они не должны попасть в git.
+pepel-nad-torgovym-putem.campaign
+comics-i-prochee-rezerv.md
+*.campaign
+*-не-переносится.md
+party-portal/out/
+dl/
+*.zip

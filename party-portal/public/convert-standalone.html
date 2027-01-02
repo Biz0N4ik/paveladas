@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Автономный конвертер: .json → .campaign</title>
+<style>
+  :root { --felt:#17271f; --wood:#22170f; --sheet:#efe6d2; --sheet-2:#e3d6bb; --field:#fbf6ea; --ink:#2a1d16; --ink-2:#64503f; --line:#c6b48f; --wine:#7b1e2e; --pine:#2b5842; --brass:#d8b569; --cream:#f6eedd; --cream-2:#c3ccbd; --serif:Georgia,serif; --sans:"Segoe UI",system-ui,sans-serif; }
+  * { box-sizing:border-box; margin:0; }
+  body { min-height:100dvh; color:var(--cream); font:400 17px/1.45 var(--sans); background:var(--felt); }
+  .top { background:var(--wood); padding:14px 16px; border-bottom:2px solid #3a281a; font:700 1.2rem/1.2 var(--serif); }
+  .top small { display:block; font:400 .85rem/1.4 var(--sans); color:#c9b69b; margin-top:4px; }
+  main { max-width:760px; margin:0 auto; padding:18px 12px 60px; display:grid; gap:16px; }
+  .sheet { background:var(--sheet); color:var(--ink); border-radius:4px; padding:20px 16px; box-shadow:0 0 0 1px #0003, 0 10px 26px #0006; }
+  h1 { font:800 1.7rem/1.15 var(--serif); margin-bottom:10px; }
+  h2 { font:700 1.15rem/1.2 var(--serif); margin:16px 0 8px; }
+  p, li { overflow-wrap:anywhere; }
+  ol, ul { padding-left:1.3em; }
+  ol { list-style:decimal; } ul { list-style:disc; }
+  li { margin:4px 0; }
+  .soft { color:var(--ink-2); }
+  .note { background:var(--sheet-2); border-radius:4px; padding:10px 12px; font-size:.94rem; margin:12px 0; }
+  .warn { background:#f5dfd8; border-left:4px solid var(--wine); border-radius:4px; padding:10px 12px; font-size:.94rem; margin:10px 0; }
+  .err { background:#f5dfd8; border-left:4px solid var(--wine); border-radius:4px; padding:10px 12px; margin:10px 0; }
+  .ok { background:#dce9dc; border-left:4px solid var(--pine); border-radius:4px; padding:10px 12px; margin:10px 0; }
+  label.field { display:block; margin:10px 0; font-weight:700; }
+  label.field span { display:block; font-weight:400; font-size:.9rem; color:var(--ink-2); margin-top:3px; }
+  input[type=file] { display:block; width:100%; margin-top:6px; padding:8px; border:1px solid var(--line); border-radius:4px; background:var(--field); font-size:.92rem; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px; }
+  button, .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 16px; border:1px solid var(--ink-2); border-radius:4px; background:var(--pine); color:#fff; font-weight:700; text-decoration:none; cursor:pointer; }
+  button.alt { background:transparent; color:var(--ink); }
+  button:disabled { opacity:.5; cursor:default; }
+  code { background:var(--sheet-2); padding:0 .3em; border-radius:3px; font-size:.92em; }
+  .result { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+  .result .btn { background:var(--brass); color:#241a08; border-color:#7c5a18; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header class="top">Автономный конвертер<small>Один файл, работает без сайта и без интернета — просто откройте его двойным кликом</small></header>
+<main>
+  <section class="sheet">
+    <h1>Как перенести кабинет на новую версию сайта</h1>
+    <ol>
+      <li>На старом сайте откройте «Ещё → Скачать резервную копию» и сохраните файл <code>campaign-ДАТА.json</code>.</li>
+      <li>Выберите его ниже и нажмите «Собрать .campaign».</li>
+      <li>На новом сайте откройте ссылку Мастера: на экране «Кабинет пуст» загрузите полученный <code>.campaign</code>.</li>
+    </ol>
+    <div class="note">Автономная версия: ничего устанавливать не нужно, интернет не требуется. Файл никуда не отправляется: преобразование идёт целиком в вашем браузере. Тайны из копии не покидают устройство.</div>
+    <p class="soft" style="margin-top:10px">Сайт ещё не обновлён? <a href="convert-standalone.html" download>Скачайте автономный конвертер</a> — один файл, открывается двойным кликом, работающий сайт для него не нужен.</p>
+
+    <label class="field">Резервная копия (.json)
+      <span>Файл <code>campaign-ГГГГ-ММ-ДД.json</code>, скачанный с сайта</span>
+      <input id="json" type="file" accept=".json,application/json" />
+    </label>
+    <label class="field">Картинки (необязательно)
+      <span>JSON-копия не содержит изображений. Если они есть, выберите файлы или папку с именами вида <code>&lt;uuid&gt;.png</code> (вместе с таблицей <code>media</code>). Без них текст и герои перенесутся, а картинки останутся пустыми.</span>
+      <input id="media" type="file" multiple />
+    </label>
+    <div class="row">
+      <button id="go" type="button">Собрать .campaign</button>
+      <button id="folder" type="button" class="alt">Выбрать папку с картинками</button>
+      <input id="dir" type="file" webkitdirectory multiple hidden />
+    </div>
+    <div id="error" class="err" hidden></div>
+    <div id="result" class="result" hidden>
+      <div id="ok" class="ok"></div>
+      <div id="warnings"></div>
+      <div class="row"><a id="download" class="btn" download>Скачать файл .campaign</a></div>
+      <p class="soft" style="margin-top:10px">После загрузки на новом сайте всем игрокам и Мастеру выдадутся новые личные ссылки: старые ключи в резервную копию не попадают по соображениям безопасности.</p>
+    </div>
+  </section>
+</main>
+<script>
+// Общая логика перевода резервной копии кабинета (JSON таблиц) в файл кампании .campaign.
+// Работает и в браузере (convert.html), и в Node (scripts/convert-backup.ts, lib/backup.ts).
+// Формат .campaign: gzip(JSON.stringify({ campaign: <seedSchema>, files: { <путь>: <base64> } })).
+
+/** Таблицы, которые отдаёт /gm-export. */
+const BACKUP_TABLES = [
+  "campaign", "homebrew_rules", "characters", "character_stats", "attacks", "features",
+  "spells", "resources", "inventory", "conditions", "player_notes", "character_shares",
+  "campaign_entries", "quests", "npcs", "npc_stats", "comics", "comic_panels", "gm_secrets",
+  "change_requests", "foes", "profiles", "links", "screen", "battles", "battle_tokens",
+];
+
+/** Таблицы, которые формат .campaign не умеет хранить (нужно будет внести заново на новом сайте). */
+const LOSSES = {
+  conditions: "состояния героев",
+  player_notes: "личные заметки игроков",
+  change_requests: "запросы на правки",
+  comics: "комиксы",
+  comic_panels: "кадры комиксов",
+  npc_stats: "листы NPC",
+  foes: "карточки противников",
+  battles: "бои",
+  battle_tokens: "фишки на поле боя",
+  screen: "настройки экрана",
+  audit_log: "журнал изменений",
+};
+
+const SHARES = ["name", "portrait", "class", "level", "background", "goals", "health"];
+const STAT_KEYS = ["str", "dex", "con", "int", "wis", "cha", "ac", "hp_max", "hp_current", "speed", "initiative", "xp", "cp", "sp", "ep", "gp", "pp", "languages", "proficiencies"];
+const STAT_LOSSES = { hp_temp: "временные хиты", inspiration: "вдохновение", death_success: "спасения от смерти (успехи)", death_fail: "спасения от смерти (провалы)", hit_dice_used: "потраченные кости хитов" };
+const EXT_MIME = { ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".avif": "image/avif" };
+
+const byId = (rows) => new Map((rows ?? []).filter((r) => r && r.id != null).map((r) => [r.id, r]));
+// Служебные таблицы ссылаются на героя/пользователя составным ключом и не имеют колонки id
+const byCol = (rows, key) => new Map((rows ?? []).filter((r) => r && r[key] != null).map((r) => [r[key], r]));
+const list = (backup, table) => (Array.isArray(backup?.[table]) ? backup[table] : []);
+
+function keep(row, keys) {
+  const out = {};
+  for (const k of keys) {
+    const v = row?.[k];
+    if (v !== undefined && v !== null) out[k] = v;
+  }
+  return out;
+}
+
+function parseJson(v) {
+  if (typeof v !== "string") return v;
+  try { return JSON.parse(v); } catch { return v; }
+}
+
+/** Расширение картинки по имени файлу или по сигнатуре байтов. */
+function extOf(name = "", bytes = new Uint8Array()) {
+  const ext = /\.([a-z0-9]+)$/i.exec(String(name))?.[1]?.toLowerCase();
+  if (ext && EXT_MIME[`.${ext}`]) return ext === "jpeg" ? "jpg" : ext;
+  const b = bytes;
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
+  if (b.length >= 12 && String.fromCharCode(...b.subarray(0, 4)) === "RIFF" && String.fromCharCode(...b.subarray(8, 12)) === "WEBP") return "webp";
+  if (b.length >= 12 && String.fromCharCode(...b.subarray(4, 8)) === "ftyp" && /avif|avis/.test(String.fromCharCode(...b.subarray(8, 12)))) return "avif";
+  return "png";
+}
+
+function toBase64(bytes) {
+  let s = "";
+  const chunk = 0x2000; // иначе String.fromCharCode(...) рискует переполнить стек
+  for (let i = 0; i < bytes.length; i += chunk) s += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  return btoa(s);
+}
+
+async function gzip(bytes) {
+  // В Node zlib быстрее и надёжнее: CompressionStream там работает, но close() не резолвится,
+  // пока читающая сторона не начнёт потреблять поток.
+  if (typeof process !== "undefined" && process.versions?.node) {
+    const { gzipSync } = await import("node:zlib");
+    return new Uint8Array(gzipSync(bytes, { level: 9 }));
+  }
+  const stream = new CompressionStream("gzip");
+  const packed = new Response(stream.readable).arrayBuffer(); // потребляем параллельно с записью
+  const writer = stream.writable.getWriter();
+  writer.write(bytes);
+  writer.close();
+  return new Uint8Array(await packed);
+}
+
+/** Собирает .campaign из пары { campaign, files } и возвращает сжатые байты. */
+async function packCampaign(campaign, files) {
+  return gzip(new TextEncoder().encode(JSON.stringify({ campaign, files })));
+}
+
+/**
+ * Преобразует JSON резервной копии в содержимое файла кампании.
+ * @param {any} backup — результат /gm-export (объект с массивами_tables) или campaign.json ({ campaign: {...}, ... })
+ * @param {Array<{id: string, name: string, bytes: Uint8Array}>} mediaFiles — картинки, найденные по id из медиа
+ * @returns {{ campaign: any, files: Record<string, string>, warnings: string[], missingMedia: string[], stats: Record<string, number> }}
+ */
+function convertBackup(backup, mediaFiles = []) {
+  if (!backup || typeof backup !== "object") throw new Error("Файл не похож на резервную копию кабинета");
+  const isDbDump = Array.isArray(backup.campaign) || list(backup, "characters").some((c) => c && "owner_user_id" in c);
+  if (!isDbDump) {
+    // Уже campaign.json (исходник для npm run bundle): берём как есть, прикладываем переданные картинки.
+    const files = {};
+    for (const f of mediaFiles) files[f.name] = toBase64(f.bytes);
+    return {
+      campaign: backup,
+      files: { ...(backup.files ?? {}), ...files },
+      warnings: [],
+      missingMedia: [],
+      stats: { characters: (backup.characters ?? []).length },
+    };
+  }
+  if (!list(backup, "campaign").length || !Array.isArray(backup.characters)) {
+    throw new Error("Это не резервная копия кабинета: нет таблиц campaign / characters");
+  }
+
+  const warnings = [];
+  for (const [table, label] of Object.entries(LOSSES)) {
+    const n = list(backup, table).length;
+    if (n) warnings.push(`В формат .campaign не входят ${label} (${n}): после загрузки их нужно будет внести заново`);
+  }
+
+  const files = {};
+  const mediaPaths = new Map();
+  for (const f of mediaFiles) {
+    if (!f?.id) continue;
+    const rel = `media/${f.id}.${extOf(f.name, f.bytes)}`;
+    files[rel] = toBase64(f.bytes);
+    mediaPaths.set(f.id, rel);
+  }
+  const missingMedia = new Set();
+  const mediaRef = (id) => {
+    if (!id) return undefined;
+    const path = mediaPaths.get(id);
+    if (!path) { missingMedia.add(id); return undefined; }
+    return path;
+  };
+
+  const profiles = byCol(backup.profiles, "user_id");
+  const statsById = byCol(backup.character_stats, "character_id");
+  const sharesById = byCol(backup.character_shares, "character_id");
+  const slugById = new Map(list(backup, "characters").map((c) => [c.id, c.slug]));
+  const vis = (row) => {
+    if (row.visibility !== "character") return row.visibility ?? "gm";
+    const slug = slugById.get(row.character_id);
+    if (slug) return `character:${slug}`;
+    warnings.push(`Запись «${row.title ?? row.name ?? row.id}» открыта персонажу, которого нет в копии: сделана скрытой для Мастера`);
+    return "gm";
+  };
+  const image = (row, key = "media_id") => {
+    const p = mediaRef(row?.[key]);
+    return p ? { image: p } : {};
+  };
+  const item = (r) => {
+    const out = keep(r, ["name", "qty", "weight", "body", "equipped", "consumable", "confirmed"]);
+    if (r.weight !== undefined && r.weight !== null) out.weight = Number(r.weight);
+    return { ...out, ...image(r) };
+  };
+  // Сортировка стабильная: при равных sort строки остаются в порядке выгрузки — так же, как на старом сайте.
+  const bySort = (rows) => rows.slice().sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+  const ordered = (table, characterId) => bySort(list(backup, table).filter((r) => r.character_id === characterId));
+
+  const c0 = list(backup, "campaign")[0] ?? {};
+  const campaign = {
+    title: String(c0.title ?? "Кампания"),
+    subtitle: c0.subtitle ?? "",
+    progression: c0.progression === "xp" ? "xp" : "milestone",
+    ...(c0.next_game ? { next_game: String(c0.next_game).slice(0, 10) } : {}),
+  };
+
+  const characters = bySort(list(backup, "characters"))
+    .map((c) => {
+      const st = statsById.get(c.id);
+      const sh = sharesById.get(c.id);
+      const display = profiles.get(c.owner_user_id)?.display_name;
+      const player = display && display !== `Игрок: ${c.name}` ? display : undefined;
+      const stats = keep(st, STAT_KEYS);
+      for (const key of ["saves", "skills"]) {
+        const v = parseJson(st?.[key]);
+        if (v !== undefined && v !== null) stats[key] = v;
+      }
+      for (const [key, label] of Object.entries(STAT_LOSSES)) {
+        const v = st?.[key];
+        if (v !== undefined && v !== null && v !== 0 && v !== false && v !== "[]" && v !== "{}") {
+          warnings.push(`У героя «${c.name}» не переносится ${label} (${key})`);
+        }
+      }
+      const out = {
+        slug: c.slug,
+        name: c.name,
+        ...(player ? { player } : {}),
+        ...keep(c, ["species", "subclass", "level", "background", "age", "appearance", "backstory", "goals", "plans", "handout"]),
+        ...(c.class_key ? { classKey: c.class_key } : {}),
+        ...(c.class_name ? { className: c.class_name } : {}),
+        ...(mediaRef(c.portrait_media_id) ? { portrait: mediaRef(c.portrait_media_id) } : {}),
+        ...(mediaRef(c.art_media_id) ? { art: mediaRef(c.art_media_id) } : {}),
+        addClassRules: false,
+        openChoices: false,
+        stats,
+        attacks: ordered("attacks", c.id).map((r) => keep(r, ["name", "to_hit", "damage", "notes", "confirmed"])),
+        features: ordered("features", c.id).map((r) => keep(r, ["name", "origin", "level", "body", "confirmed"])),
+        spells: ordered("spells", c.id).map((r) => keep(r, ["name", "level", "body", "confirmed"])),
+        resources: ordered("resources", c.id).map((r) => keep(r, ["name", "max", "used", "recharge", "kind", "slot_level", "confirmed"])),
+        inventory: ordered("inventory", c.id).map(item),
+        shares: SHARES.filter((k) => sh?.[k] === true),
+      };
+      return out;
+    });
+
+  const stash = bySort(list(backup, "inventory").filter((r) => r.character_id === null || r.character_id === undefined)).map(item);
+
+  const entries = list(backup, "campaign_entries").map((r) => ({
+    ...keep(r, ["kind", "session_no", "happened_on", "title", "summary", "body"]),
+    ...image(r),
+    visibility: vis(r),
+  }));
+  const quests = list(backup, "quests").map((r) => ({ ...keep(r, ["title", "body", "status"]), visibility: vis(r) }));
+  const npcs = list(backup, "npcs").map((r) => ({ ...keep(r, ["name", "role", "place", "body"]), ...image(r), visibility: vis(r) }));
+  const rules = list(backup, "homebrew_rules").map((r) => {
+    const hp_costs = parseJson(r.hp_costs);
+    return {
+      ...keep(r, ["title", "body", "enabled"]),
+      ...(Array.isArray(hp_costs) ? { hp_costs } : {}),
+      ...(slugById.get(r.character_id) ? { character: slugById.get(r.character_id) } : {}),
+    };
+  });
+  const secrets = list(backup, "gm_secrets").map((r) => ({
+    ...keep(r, ["title", "body"]),
+    ...(slugById.get(r.character_id) ? { character: slugById.get(r.character_id) } : {}),
+  }));
+
+  if (missingMedia.size) {
+    warnings.push(`В JSON-копии картинок нет: ${missingMedia.size} ссылок на изображения останутся пустыми. Приложите файлы картинок, чтобы сохранить их`);
+  }
+
+  return {
+    campaign: { campaign, characters, stash, entries, quests, npcs, rules, secrets },
+    files,
+    warnings,
+    missingMedia: [...missingMedia],
+    stats: {
+      characters: characters.length,
+      entries: entries.length,
+      quests: quests.length,
+      npcs: npcs.length,
+      rules: rules.length,
+      secrets: secrets.length,
+      files: Object.keys(files).length,
+    },
+  };
+}
+
+const $ = (id) => document.getElementById(id);
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+  let url = null;
+
+  $("folder").onclick = () => $("dir").click();
+  const showMedia = (files) => {
+    const picked = [...files].filter((f) => UUID.test(f.name));
+    $("media").dataset.count = String(picked.length);
+    if (picked.length) $("media").parentElement.querySelector("span").textContent =
+      `Выбрано картинок с UUID-именем: ${picked.length}. Без совпадения по UUID картинки не привяжутся.`;
+  };
+  $("dir").onchange = () => showMedia($("dir").files);
+  $("media").onchange = () => showMedia($("media").files);
+
+  $("go").onclick = async () => {
+    $("error").hidden = true; $("result").hidden = true;
+    $("go").disabled = true;
+    try {
+      const file = $("json").files[0];
+      if (!file) throw new Error("Сначала выберите JSON-файл резервной копии");
+      let backup;
+      try { backup = JSON.parse(await file.text()); }
+      catch { throw new Error("Не удалось прочитать JSON: файл повреждён или выбран не тот файл"); }
+
+      const picked = [...($("dir").files.length ? $("dir").files : $("media").files)];
+      const mediaFiles = [];
+      for (const f of picked) {
+        const id = UUID.exec(f.name)?.[0];
+        if (!id) continue;
+        mediaFiles.push({ id, name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
+      }
+
+      const { campaign, files, warnings, stats, missingMedia } = convertBackup(backup, mediaFiles);
+      const out = await packCampaign(campaign, files);
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(new Blob([out], { type: "application/gzip" }));
+      const date = /(\d{4}-\d{2}-\d{2})/.exec(file.name)?.[1] ?? new Date().toISOString().slice(0, 10);
+      const name = `campaign-${date}.campaign`;
+      $("download").href = url;
+      $("download").download = name;
+      $("download").textContent = `Скачать ${name} (${(out.length / 1e6).toFixed(2)} МБ)`;
+      $("ok").textContent = `Готово: героев ${stats.characters}, записей хроники ${stats.entries}, заданий ${stats.quests}, NPC ${stats.npcs}, тайн ${stats.secrets}, картинок ${stats.files}.`;
+      const box = $("warnings");
+      box.innerHTML = "";
+      const list = [...warnings];
+      if (out.length > 4_300_000) list.push(`Файл получился ${(out.length / 1e6).toFixed(1)} МБ: хостинг может не принять загрузку больше 4,3 МБ. Уменьшите картинки или соберите файл без них`);
+      if (list.length) {
+        const w = document.createElement("div");
+        w.className = "warn";
+        const h = document.createElement("strong"); h.textContent = "Что нужно учесть:";
+        const ul = document.createElement("ul");
+        for (const s of list) { const li = document.createElement("li"); li.textContent = s; ul.append(li); }
+        w.append(h, ul); box.append(w);
+      }
+      $("result").hidden = false;
+    } catch (e) {
+      $("error").textContent = e?.message ?? String(e);
+      $("error").hidden = false;
+    } finally { $("go").disabled = false; }
+  };
+</script>
+</body>
+</html>
