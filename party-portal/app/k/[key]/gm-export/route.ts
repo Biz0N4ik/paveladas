@@ -1,17 +1,25 @@
 import { requireGm } from "@/lib/session";
 import { getDb } from "@/lib/db";
+import { exportBackupJson, exportCampaignBundle } from "@/lib/backup";
 
-// Резервная копия всей кампании (без картинок и личных ссылок). Только Мастер.
-export async function GET() {
+// Без картинок и личных ссылок; ?format=campaign — файл, который сразу можно загрузить на новый сайт.
+export async function GET(request: Request) {
   const user = await requireGm();
-  const tables = ["campaign", "homebrew_rules", "characters", "character_stats", "attacks", "features", "spells", "resources", "inventory", "conditions", "player_notes", "character_shares", "campaign_entries", "quests", "npcs", "npc_stats", "comics", "comic_panels", "gm_secrets", "change_requests", "foes"];
-  const data = await (await getDb()).asUser(user.id, async (t) => {
-    const out: Record<string, unknown> = {};
-    for (const name of tables) out[name] = await t.q(`select * from portal.${name}`);
-    return out;
-  });
+  const db = await getDb();
+  const campaign = new URL(request.url).searchParams.get("format") === "campaign";
   const date = new Date().toISOString().slice(0, 10);
-  return new Response(JSON.stringify({ exported_at: new Date().toISOString(), ...data }, null, 2), {
+  if (campaign) {
+    const bytes = await exportCampaignBundle(db, user.id);
+    return new Response(new Uint8Array(bytes), {
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": `attachment; filename="campaign-${date}.campaign"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+  const data = await exportBackupJson(db, user.id);
+  return new Response(JSON.stringify(data, null, 2), {
     headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="campaign-${date}.json"`, "Cache-Control": "no-store" },
   });
 }

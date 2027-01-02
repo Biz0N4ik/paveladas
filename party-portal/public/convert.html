@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Конвертер: резервная копия (.json) → файл кампании (.campaign)</title>
+<style>
+  :root { --felt:#17271f; --wood:#22170f; --sheet:#efe6d2; --sheet-2:#e3d6bb; --field:#fbf6ea; --ink:#2a1d16; --ink-2:#64503f; --line:#c6b48f; --wine:#7b1e2e; --pine:#2b5842; --brass:#d8b569; --cream:#f6eedd; --cream-2:#c3ccbd; --serif:Georgia,serif; --sans:"Segoe UI",system-ui,sans-serif; }
+  * { box-sizing:border-box; margin:0; }
+  body { min-height:100dvh; color:var(--cream); font:400 17px/1.45 var(--sans); background:var(--felt); }
+  .top { background:var(--wood); padding:14px 16px; border-bottom:2px solid #3a281a; font:700 1.2rem/1.2 var(--serif); }
+  .top small { display:block; font:400 .85rem/1.4 var(--sans); color:#c9b69b; margin-top:4px; }
+  main { max-width:760px; margin:0 auto; padding:18px 12px 60px; display:grid; gap:16px; }
+  .sheet { background:var(--sheet); color:var(--ink); border-radius:4px; padding:20px 16px; box-shadow:0 0 0 1px #0003, 0 10px 26px #0006; }
+  h1 { font:800 1.7rem/1.15 var(--serif); margin-bottom:10px; }
+  h2 { font:700 1.15rem/1.2 var(--serif); margin:16px 0 8px; }
+  p, li { overflow-wrap:anywhere; }
+  ol, ul { padding-left:1.3em; }
+  ol { list-style:decimal; } ul { list-style:disc; }
+  li { margin:4px 0; }
+  .soft { color:var(--ink-2); }
+  .note { background:var(--sheet-2); border-radius:4px; padding:10px 12px; font-size:.94rem; margin:12px 0; }
+  .warn { background:#f5dfd8; border-left:4px solid var(--wine); border-radius:4px; padding:10px 12px; font-size:.94rem; margin:10px 0; }
+  .err { background:#f5dfd8; border-left:4px solid var(--wine); border-radius:4px; padding:10px 12px; margin:10px 0; }
+  .ok { background:#dce9dc; border-left:4px solid var(--pine); border-radius:4px; padding:10px 12px; margin:10px 0; }
+  label.field { display:block; margin:10px 0; font-weight:700; }
+  label.field span { display:block; font-weight:400; font-size:.9rem; color:var(--ink-2); margin-top:3px; }
+  input[type=file] { display:block; width:100%; margin-top:6px; padding:8px; border:1px solid var(--line); border-radius:4px; background:var(--field); font-size:.92rem; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px; }
+  button, .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 16px; border:1px solid var(--ink-2); border-radius:4px; background:var(--pine); color:#fff; font-weight:700; text-decoration:none; cursor:pointer; }
+  button.alt { background:transparent; color:var(--ink); }
+  button:disabled { opacity:.5; cursor:default; }
+  code { background:var(--sheet-2); padding:0 .3em; border-radius:3px; font-size:.92em; }
+  .result { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+  .result .btn { background:var(--brass); color:#241a08; border-color:#7c5a18; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header class="top">Конвертер резервной копии<small>JSON из «Ещё → Скачать резервную копию» → файл .campaign для нового сайта</small></header>
+<main>
+  <section class="sheet">
+    <h1>Как перенести кабинет на новую версию сайта</h1>
+    <ol>
+      <li>На старом сайте откройте «Ещё → Скачать резервную копию» и сохраните файл <code>campaign-ДАТА.json</code>.</li>
+      <li>Выберите его ниже и нажмите «Собрать .campaign».</li>
+      <li>На новом сайте откройте ссылку Мастера: на экране «Кабинет пуст» загрузите полученный <code>.campaign</code>.</li>
+    </ol>
+    <div class="note">Файл никуда не отправляется: преобразование идёт целиком в вашем браузере. Тайны из копии не покидают устройство.</div>
+    <p class="soft" style="margin-top:10px">Сайт ещё не обновлён? <a href="convert-standalone.html" download>Скачайте автономный конвертер</a> — один файл, открывается двойным кликом, работающий сайт для него не нужен.</p>
+
+    <label class="field">Резервная копия (.json)
+      <span>Файл <code>campaign-ГГГГ-ММ-ДД.json</code>, скачанный с сайта</span>
+      <input id="json" type="file" accept=".json,application/json" />
+    </label>
+    <label class="field">Картинки (необязательно)
+      <span>JSON-копия не содержит изображений. Если они есть, выберите файлы или папку с именами вида <code>&lt;uuid&gt;.png</code> (вместе с таблицей <code>media</code>). Без них текст и герои перенесутся, а картинки останутся пустыми.</span>
+      <input id="media" type="file" multiple />
+    </label>
+    <div class="row">
+      <button id="go" type="button">Собрать .campaign</button>
+      <button id="folder" type="button" class="alt">Выбрать папку с картинками</button>
+      <input id="dir" type="file" webkitdirectory multiple hidden />
+    </div>
+    <div id="error" class="err" hidden></div>
+    <div id="result" class="result" hidden>
+      <div id="ok" class="ok"></div>
+      <div id="warnings"></div>
+      <div class="row"><a id="download" class="btn" download>Скачать файл .campaign</a></div>
+      <p class="soft" style="margin-top:10px">После загрузки на новом сайте всем игрокам и Мастеру выдадутся новые личные ссылки: старые ключи в резервную копию не попадают по соображениям безопасности.</p>
+    </div>
+  </section>
+</main>
+<script type="module">
+  import { convertBackup, packCampaign } from "./convert-core.js";
+
+  const $ = (id) => document.getElementById(id);
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+  let url = null;
+
+  $("folder").onclick = () => $("dir").click();
+  const showMedia = (files) => {
+    const picked = [...files].filter((f) => UUID.test(f.name));
+    $("media").dataset.count = String(picked.length);
+    if (picked.length) $("media").parentElement.querySelector("span").textContent =
+      `Выбрано картинок с UUID-именем: ${picked.length}. Без совпадения по UUID картинки не привяжутся.`;
+  };
+  $("dir").onchange = () => showMedia($("dir").files);
+  $("media").onchange = () => showMedia($("media").files);
+
+  $("go").onclick = async () => {
+    $("error").hidden = true; $("result").hidden = true;
+    $("go").disabled = true;
+    try {
+      const file = $("json").files[0];
+      if (!file) throw new Error("Сначала выберите JSON-файл резервной копии");
+      let backup;
+      try { backup = JSON.parse(await file.text()); }
+      catch { throw new Error("Не удалось прочитать JSON: файл повреждён или выбран не тот файл"); }
+
+      const picked = [...($("dir").files.length ? $("dir").files : $("media").files)];
+      const mediaFiles = [];
+      for (const f of picked) {
+        const id = UUID.exec(f.name)?.[0];
+        if (!id) continue;
+        mediaFiles.push({ id, name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
+      }
+
+      const { campaign, files, warnings, stats, missingMedia } = convertBackup(backup, mediaFiles);
+      const out = await packCampaign(campaign, files);
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(new Blob([out], { type: "application/gzip" }));
+      const date = /(\d{4}-\d{2}-\d{2})/.exec(file.name)?.[1] ?? new Date().toISOString().slice(0, 10);
+      const name = `campaign-${date}.campaign`;
+      $("download").href = url;
+      $("download").download = name;
+      $("download").textContent = `Скачать ${name} (${(out.length / 1e6).toFixed(2)} МБ)`;
+      $("ok").textContent = `Готово: героев ${stats.characters}, записей хроники ${stats.entries}, заданий ${stats.quests}, NPC ${stats.npcs}, тайн ${stats.secrets}, картинок ${stats.files}.`;
+      const box = $("warnings");
+      box.innerHTML = "";
+      const list = [...warnings];
+      if (out.length > 4_300_000) list.push(`Файл получился ${(out.length / 1e6).toFixed(1)} МБ: хостинг может не принять загрузку больше 4,3 МБ. Уменьшите картинки или соберите файл без них`);
+      if (list.length) {
+        const w = document.createElement("div");
+        w.className = "warn";
+        const h = document.createElement("strong"); h.textContent = "Что нужно учесть:";
+        const ul = document.createElement("ul");
+        for (const s of list) { const li = document.createElement("li"); li.textContent = s; ul.append(li); }
+        w.append(h, ul); box.append(w);
+      }
+      $("result").hidden = false;
+    } catch (e) {
+      $("error").textContent = e?.message ?? String(e);
+      $("error").hidden = false;
+    } finally { $("go").disabled = false; }
+  };
+</script>
+</body>
+</html>

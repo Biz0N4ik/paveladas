@@ -15,7 +15,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ] as const);
   if (!title) return <main className="gate"><section className="sheet"><h1>Кабинет пуст</h1>
     {gm ? <><p>Выберите файл кампании: в нём герои, хроника, тайны и картинки. Файл уйдёт сразу в вашу базу.</p>
-      <ActionForm action={importCampaign} submit="Загрузить кампанию"><label className="field"><span>Файл .campaign</span><input type="file" name="file" required /></label></ActionForm></>
+      <ActionForm action={importCampaign} submit="Загрузить кампанию"><label className="field"><span>Файл .campaign</span><input type="file" name="file" required /></label></ActionForm>
+      <p className="soft" style={{ marginTop: 12 }}>Скачали с сайта резервную копию <code>.json</code>? <a href="/convert.html">Сконвертируйте её в .campaign</a> — всё происходит в браузере, файл никуда не отправляется.</p></>
       : <p>Мастер ещё не загрузил кампанию.</p>}</section></main>;
   const links = gm
     ? [{ href: "/gm", label: "Стол", also: ["/hero", "/gm/hero", "/gm/level"] }, { href: "/gm/screen", label: "Экран" }, { href: "/story", label: "Хроника" }, { href: "/gm/requests", label: "Запросы", badge: pending }, { href: "/gm/secrets", label: "Тайны" }, { href: "/gm/more", label: "Ещё", also: ["/gm/people", "/gm/settings", "/gm/history", "/party"] }]
