@@ -16,6 +16,7 @@
     "vercel-build": "tsx scripts/deploy.ts && next build",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "db:export": "tsx --env-file-if-exists=.env.local scripts/export.ts",
     "pages": "tsx scripts/pages.ts",
     "bundle": "tsx scripts/bundle.ts",
     "check:leaks": "tsx scripts/check-leaks.ts"

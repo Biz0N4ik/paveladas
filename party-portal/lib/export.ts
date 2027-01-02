@@ -67,6 +67,7 @@ export async function exportCampaign(db: Db): Promise<ExportResult> {
     const slug = (id: string | null) => (id ? slugOf.get(String(id)) ?? null : null);
 
     const [camp] = await t.q<Record<string, any>>("select * from portal.campaign");
+    if (!camp) throw new Error("В базе нет кампании: нечего выгружать");
 
     const characters: unknown[] = [];
     for (const c of chars) {
